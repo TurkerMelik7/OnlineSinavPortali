@@ -1,0 +1,643 @@
+/* ==========================================================
+   Online Sınav Portalı - Yönetim Paneli tasarım dili
+   Tüm sınıflar "ap-" önekiyle başlar; Bootstrap sınıflarıyla çakışmaz.
+   Sonraki yönetici sayfaları da aynı bileşenleri kullanmalıdır:
+   ap-card, ap-stat, ap-table, ap-badge, ap-chip, ap-empty, ap-icon
+   ========================================================== */
+
+:root {
+    --ap-navy-900: #081a3a;
+    --ap-navy-800: #0c2350;
+    --ap-navy-700: #13306a;
+    --ap-bg: #f3f5fa;
+    --ap-surface: #ffffff;
+    --ap-border: #e6eaf2;
+    --ap-text: #1b2a47;
+    --ap-muted: #6b7a94;
+    --ap-accent: #4c8dff;
+
+    --ap-blue: #2f6fed;   --ap-blue-soft: #e8f0ff;
+    --ap-violet: #7a4cf0; --ap-violet-soft: #efe9ff;
+    --ap-green: #16a368;  --ap-green-soft: #e3f7ee;
+    --ap-amber: #e39a0b;  --ap-amber-soft: #fff3d9;
+
+    --ap-radius: 16px;
+    --ap-shadow: 0 1px 2px rgba(12, 35, 80, .04), 0 6px 20px rgba(12, 35, 80, .06);
+    --ap-sidebar-w: 284px;
+}
+
+.ap-body {
+    margin: 0;
+    background: var(--ap-bg);
+    color: var(--ap-text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: .95rem;
+    -webkit-font-smoothing: antialiased;
+}
+
+.ap-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+}
+
+/* ---------- Yerleşim ---------- */
+.ap-shell { display: flex; min-height: 100vh; }
+.ap-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ap-content { padding: 1.25rem 1rem 2.5rem; }
+
+@media (min-width: 992px) {
+    .ap-content { padding: 1.75rem 2rem 3rem; }
+}
+
+/* ---------- Sol menü ----------
+   NOT: Bootstrap, .offcanvas-lg için >=992px ekranda
+   "background-color: transparent !important" uygular. Lacivert zeminin
+   görünmesi için burada !important ile bilinçli olarak ezilir. */
+.ap-sidebar {
+    background: linear-gradient(180deg, var(--ap-navy-800) 0%, var(--ap-navy-900) 100%) !important;
+    color: #fff;
+    --bs-offcanvas-width: 290px;
+    border: 0;
+}
+
+.ap-sidebar .offcanvas-header,
+.ap-sidebar .offcanvas-body { color: #fff; }
+
+/* Bootstrap lg'de başlığı gizler; marka alanı her boyutta görünmeli */
+.ap-sidebar .offcanvas-header.ap-brand {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem 1.25rem 1.1rem;
+}
+
+.ap-brand-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: #fff;
+    text-decoration: none;
+}
+
+.ap-logo {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4c8dff, #7a4cf0);
+    box-shadow: 0 6px 16px rgba(76, 141, 255, .35);
+}
+.ap-logo .ap-icon { width: 1.4rem; height: 1.4rem; stroke-width: 1.8; }
+
+.ap-brand-name { display: block; font-weight: 700; font-size: 1.05rem; line-height: 1.2; letter-spacing: .01em; }
+.ap-brand-sub  { display: block; font-size: .75rem; color: rgba(255, 255, 255, .6); }
+
+.ap-sidebar-body {
+    display: flex;
+    flex-direction: column;
+    padding: .5rem .85rem 1.25rem !important;
+    min-height: 0;
+}
+
+.ap-nav-title {
+    padding: .9rem .75rem .45rem;
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .45);
+}
+
+.ap-nav { display: flex; flex-direction: column; gap: .2rem; }
+
+.ap-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .7rem .85rem;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, .82);
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+.ap-link > span { white-space: nowrap; }
+.ap-link .ap-icon { opacity: .85; transition: opacity .18s ease; }
+
+a.ap-link:hover {
+    background: rgba(255, 255, 255, .09);
+    color: #fff;
+    transform: translateX(3px);
+}
+a.ap-link:hover .ap-icon { opacity: 1; }
+a.ap-link:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 2px; }
+
+.ap-link.is-active {
+    background: linear-gradient(90deg, rgba(76, 141, 255, .30), rgba(76, 141, 255, .10));
+    color: #fff;
+    font-weight: 600;
+}
+.ap-link.is-active .ap-icon { opacity: 1; color: #9cc0ff; }
+.ap-link.is-active::before {
+    content: "";
+    position: absolute;
+    left: -.85rem; top: 22%; bottom: 22%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--ap-accent);
+}
+
+.ap-link.is-disabled {
+    color: rgba(255, 255, 255, .42);
+    cursor: not-allowed;
+    user-select: none;
+}
+.ap-link.is-disabled .ap-icon { opacity: .6; }
+
+.ap-soon {
+    margin-left: auto;
+    font-style: normal;
+    font-size: .64rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    padding: .15rem .5rem;
+    white-space: nowrap;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .10);
+    color: rgba(255, 255, 255, .7);
+}
+
+@media (min-width: 992px) {
+    .ap-sidebar {
+        flex: 0 0 var(--ap-sidebar-w);
+        width: var(--ap-sidebar-w);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+    .ap-sidebar-body { flex: 1 1 auto; }
+}
+
+/* ---------- Üst başlık ---------- */
+.ap-header {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .85rem 1rem;
+    background: rgba(255, 255, 255, .88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--ap-border);
+}
+@media (min-width: 992px) { .ap-header { padding: 1rem 2rem; } }
+
+.ap-menu-btn {
+    display: grid; place-items: center;
+    width: 42px; height: 42px;
+    border: 1px solid var(--ap-border);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ap-navy-800);
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.ap-menu-btn:hover { background: var(--ap-bg); border-color: #d3daea; }
+
+.ap-header-title { flex: 1 1 auto; min-width: 0; }
+.ap-header-title h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ap-navy-800); line-height: 1.25; }
+.ap-header-title p { margin: 0; font-size: .82rem; color: var(--ap-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ap-date {
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .85rem;
+    border-radius: 999px;
+    background: var(--ap-bg);
+    border: 1px solid var(--ap-border);
+    color: var(--ap-muted);
+    font-size: .82rem;
+    white-space: nowrap;
+}
+.ap-date .ap-icon { width: 1rem; height: 1rem; }
+
+/* ---------- Karşılama bandı ---------- */
+.ap-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1.5rem 1.5rem;
+    border-radius: var(--ap-radius);
+    color: #fff;
+    background: linear-gradient(120deg, var(--ap-navy-700) 0%, var(--ap-navy-800) 55%, #1e4aa8 100%);
+    box-shadow: 0 10px 28px rgba(12, 35, 80, .22);
+}
+.ap-hero h2 { margin: 0 0 .35rem; font-size: 1.35rem; font-weight: 700; }
+.ap-hero p  { margin: 0; max-width: 46ch; color: rgba(255, 255, 255, .78); }
+.ap-hero-art {
+    width: 120px; height: 120px;
+    flex: 0 0 auto;
+    stroke-width: 1;
+    color: rgba(255, 255, 255, .16);
+}
+@media (max-width: 575.98px) {
+    .ap-hero-art { position: absolute; right: -14px; bottom: -20px; width: 110px; height: 110px; }
+}
+
+/* ---------- İstatistik kartları ---------- */
+.ap-stat {
+    --c: var(--ap-blue);
+    --c-soft: var(--ap-blue-soft);
+    position: relative;
+    height: 100%;
+    display: flex;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: var(--ap-surface);
+    border: 1px solid var(--ap-border);
+    border-radius: var(--ap-radius);
+    box-shadow: var(--ap-shadow);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.ap-stat::after {
+    content: "";
+    position: absolute;
+    left: 1.25rem; right: 1.25rem; top: 0;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: var(--c);
+    opacity: .85;
+}
+.ap-stat:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(12, 35, 80, .05), 0 12px 28px rgba(12, 35, 80, .10); }
+
+.ap-stat-icon {
+    width: 48px; height: 48px;
+    flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 14px;
+    background: var(--c-soft);
+    color: var(--c);
+}
+.ap-stat-icon .ap-icon { width: 1.4rem; height: 1.4rem; }
+
+.ap-stat-body { min-width: 0; flex: 1 1 auto; }
+.ap-stat-label { font-size: .8rem; font-weight: 600; color: var(--ap-muted); letter-spacing: .02em; }
+.ap-stat-value { font-size: 2.1rem; font-weight: 700; line-height: 1.15; color: var(--ap-navy-800); font-variant-numeric: tabular-nums; }
+.ap-stat-foot { margin-top: .2rem; font-size: .78rem; color: var(--ap-muted); }
+
+.ap-progress {
+    height: 6px;
+    margin: .35rem 0 .1rem;
+    border-radius: 999px;
+    background: var(--c-soft);
+    overflow: hidden;
+}
+.ap-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--c); }
+
+/* ---------- Kart ve tablo ---------- */
+.ap-card {
+    background: var(--ap-surface);
+    border: 1px solid var(--ap-border);
+    border-radius: var(--ap-radius);
+    box-shadow: var(--ap-shadow);
+    overflow: hidden;
+}
+.ap-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.35rem;
+    border-bottom: 1px solid var(--ap-border);
+}
+.ap-card-head h2 { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--ap-navy-800); }
+
+.ap-chip {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    background: var(--ap-bg);
+    border: 1px solid var(--ap-border);
+    color: var(--ap-muted);
+    font-size: .78rem;
+    font-weight: 500;
+}
+
+.ap-table { --bs-table-bg: transparent; margin: 0; }
+.ap-table thead th {
+    padding: .8rem 1.35rem;
+    background: #f8f9fd;
+    border-bottom: 1px solid var(--ap-border);
+    color: var(--ap-muted);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.ap-table tbody td { padding: .95rem 1.35rem; border-color: var(--ap-border); }
+.ap-table tbody tr { transition: background-color .15s ease; }
+.ap-table tbody tr:hover { background: #f7f9fe; }
+.ap-cell-title { font-weight: 600; color: var(--ap-navy-800); }
+
+.ap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 600;
+}
+.ap-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ap-badge.is-on  { background: var(--ap-green-soft); color: #0f7d4f; }
+.ap-badge.is-off { background: #eef0f5; color: #5d6b84; }
+
+/* ---------- Boş durum ---------- */
+.ap-empty { text-align: center; padding: 3rem 1.5rem 3.25rem; }
+.ap-empty-icon {
+    width: 84px; height: 84px;
+    margin: 0 auto 1rem;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--ap-blue-soft);
+    color: var(--ap-blue);
+}
+.ap-empty-icon .ap-icon { width: 2.4rem; height: 2.4rem; }
+.ap-empty h3 { margin: 0 0 .35rem; font-size: 1.05rem; font-weight: 700; color: var(--ap-navy-800); }
+.ap-empty p { margin: 0 auto; max-width: 38ch; color: var(--ap-muted); }
+
+/* Hareket hassasiyeti olan kullanıcılar için animasyonları kapat */
+@media (prefers-reduced-motion: reduce) {
+    .ap-link, .ap-stat, .ap-table tbody tr, .ap-menu-btn { transition: none; }
+    a.ap-link:hover, .ap-stat:hover { transform: none; }
+}
+
+/* ---------- Çıkış düğmesi (menüdeki form) ---------- */
+.ap-link-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.ap-link-btn:hover { background: rgba(255, 255, 255, .09); color: #fff; transform: translateX(3px); }
+.ap-link-btn:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 2px; }
+
+/* ---------- Üst başlıkta kullanıcı ---------- */
+.ap-user { display: flex; align-items: center; gap: .6rem; }
+.ap-avatar {
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4c8dff, #7a4cf0);
+    color: #fff;
+    font-weight: 700;
+}
+.ap-user-name { font-weight: 600; font-size: .88rem; color: var(--ap-navy-800); }
+
+/* ---------- Giriş sayfası ---------- */
+.ap-auth-body {
+    background:
+        radial-gradient(1200px 600px at 10% -10%, #1e4aa8 0%, transparent 60%),
+        linear-gradient(160deg, var(--ap-navy-800), var(--ap-navy-900));
+    min-height: 100vh;
+}
+.ap-auth-wrap {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+}
+.ap-auth-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 2rem 1.75rem;
+    background: var(--ap-surface);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(3, 12, 32, .45);
+}
+@media (min-width: 576px) { .ap-auth-card { padding: 2.5rem 2.25rem; } }
+
+.ap-auth-brand { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.75rem; }
+.ap-auth-brand .ap-brand-name { color: var(--ap-navy-800); }
+.ap-auth-brand .ap-brand-sub { color: var(--ap-muted); }
+.ap-auth-title { margin: 0 0 .25rem; font-size: 1.5rem; font-weight: 700; color: var(--ap-navy-800); }
+.ap-auth-lead { margin: 0 0 1.4rem; color: var(--ap-muted); }
+
+.ap-field { margin-bottom: 1rem; }
+.ap-label { display: block; margin-bottom: .35rem; font-size: .82rem; font-weight: 600; color: var(--ap-text); }
+.ap-input {
+    width: 100%;
+    padding: .72rem .9rem;
+    border: 1px solid #d5dcea;
+    border-radius: 12px;
+    background: #fbfcff;
+    color: var(--ap-text);
+    font: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.ap-input:hover { border-color: #b9c4dc; }
+.ap-input:focus {
+    outline: 0;
+    background: #fff;
+    border-color: var(--ap-accent);
+    box-shadow: 0 0 0 4px rgba(76, 141, 255, .18);
+}
+
+.ap-check { display: flex; align-items: center; gap: .5rem; margin: .25rem 0 1.4rem; color: var(--ap-muted); font-size: .88rem; cursor: pointer; }
+.ap-check input { width: 1rem; height: 1rem; accent-color: var(--ap-blue); }
+
+.ap-btn-primary {
+    padding: .8rem 1rem;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2f6fed, #1e4aa8);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(47, 111, 237, .30);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.ap-btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 12px 26px rgba(47, 111, 237, .38); }
+.ap-btn-primary:focus-visible { outline: 3px solid rgba(76, 141, 255, .5); outline-offset: 2px; }
+
+.ap-alert { margin-bottom: 1.1rem; padding: .75rem .95rem; border-radius: 12px; font-size: .88rem; }
+.ap-alert.is-danger  { background: #fdecec; color: #a12a2a; border: 1px solid #f6caca; }
+.ap-alert.is-warning { background: #fff4dc; color: #8a5a00; border: 1px solid #f3dcaa; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ap-input, .ap-btn-primary, .ap-link-btn { transition: none; }
+    .ap-btn-primary:hover, .ap-link-btn:hover { transform: none; }
+}
+
+/* ==========================================================
+   Yönetim sayfaları ortak bileşenleri (CRUD ekranları)
+   ========================================================== */
+.ap-btn-block { width: 100%; }
+
+.ap-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .62rem 1.05rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 600;
+    font-size: .9rem;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease, border-color .15s ease, filter .15s ease;
+}
+.ap-btn .ap-icon { width: 1.05rem; height: 1.05rem; }
+.ap-btn:focus-visible { outline: 3px solid rgba(76, 141, 255, .45); outline-offset: 2px; }
+.ap-btn.ap-btn-primary { color: #fff; }
+.ap-btn-light { background: #fff; color: var(--ap-navy-800); border-color: #d5dcea; }
+.ap-btn-light:hover { background: var(--ap-bg); border-color: #b9c4dc; color: var(--ap-navy-800); }
+.ap-btn-danger { background: #d64545; color: #fff; box-shadow: 0 6px 16px rgba(214, 69, 69, .25); }
+.ap-btn-danger:hover { filter: brightness(1.06); color: #fff; }
+
+.ap-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+.ap-toolbar-text { margin: 0; color: var(--ap-muted); }
+.ap-toolbar-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+.ap-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px; height: 36px;
+    border: 1px solid var(--ap-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ap-muted);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.ap-icon-btn .ap-icon { width: 1.05rem; height: 1.05rem; }
+.ap-icon-btn:hover { background: var(--ap-blue-soft); color: var(--ap-blue); border-color: #c9dafc; transform: translateY(-1px); }
+.ap-icon-btn.is-danger:hover { background: #fdecec; color: #d64545; border-color: #f6caca; }
+.ap-icon-btn.is-success:hover { background: var(--ap-green-soft); color: var(--ap-green); border-color: #bfe8d4; }
+.ap-icon-btn:disabled, .ap-icon-btn.is-disabled { opacity: .4; cursor: not-allowed; transform: none; background: #f4f5f9; color: var(--ap-muted); border-color: var(--ap-border); }
+.ap-actions { display: flex; gap: .4rem; justify-content: flex-end; }
+.ap-actions form { margin: 0; }
+
+.ap-cell-sub { display: block; font-size: .8rem; font-weight: 400; color: var(--ap-muted); }
+
+.ap-alert.is-success { background: #e6f7ef; color: #0f6b44; border: 1px solid #bfe8d4; }
+.ap-alert { display: flex; gap: .6rem; align-items: flex-start; }
+
+/* Form kartı */
+.ap-form-card { max-width: 760px; padding: 1.5rem; }
+@media (min-width: 768px) { .ap-form-card { padding: 2rem; } }
+.ap-form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--ap-border); }
+textarea.ap-input { min-height: 96px; resize: vertical; }
+select.ap-input { appearance: auto; }
+.ap-hint { display: block; margin-top: .3rem; font-size: .78rem; color: var(--ap-muted); }
+.ap-error, .field-validation-error { display: block; margin-top: .3rem; font-size: .8rem; color: #c23838; }
+.input-validation-error { border-color: #e08b8b !important; background: #fff8f8; }
+.validation-summary-valid { display: none; }
+
+/* Soru formu: seçenek satırları */
+.ap-option-row { display: flex; align-items: center; gap: .65rem; margin-bottom: .6rem; }
+.ap-option-row .ap-input { flex: 1 1 auto; min-width: 0; }
+.ap-option-letter {
+    flex: 0 0 auto;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--ap-bg);
+    color: var(--ap-muted);
+    font-weight: 700; font-size: .8rem;
+}
+.ap-radio { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; accent-color: var(--ap-green); cursor: pointer; }
+.ap-radio-label { display: inline-flex; align-items: center; gap: .35rem; flex: 0 0 auto; font-size: .75rem; color: var(--ap-muted); cursor: pointer; }
+
+/* Soru kartları */
+.ap-question { padding: 1.15rem 1.35rem; border-bottom: 1px solid var(--ap-border); }
+.ap-question:last-child { border-bottom: 0; }
+.ap-question-head { display: flex; align-items: flex-start; gap: .85rem; }
+.ap-question-no {
+    flex: 0 0 auto; width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--ap-blue-soft); color: var(--ap-blue);
+    font-weight: 700;
+}
+.ap-question-text { flex: 1 1 auto; min-width: 0; font-weight: 600; color: var(--ap-navy-800); white-space: pre-line; overflow-wrap: anywhere; }
+.ap-question-opts { list-style: none; margin: .8rem 0 0 calc(34px + .85rem); padding: 0; display: grid; gap: .4rem; }
+.ap-question-opts li {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--ap-border);
+    border-radius: 10px;
+    color: var(--ap-text);
+    overflow-wrap: anywhere;
+}
+.ap-question-opts li.is-correct { background: var(--ap-green-soft); border-color: #bfe8d4; color: #0f6b44; font-weight: 600; }
+.ap-question-opts .ap-icon { width: 1rem; height: 1rem; }
+@media (max-width: 575.98px) { .ap-question-opts { margin-left: 0; } .ap-question-head { flex-wrap: wrap; } }
+
+.ap-filter { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.ap-filter .ap-input { width: auto; min-width: 200px; padding: .55rem .8rem; }
+
+/* Silme onay penceresi */
+.ap-modal .modal-content { border: 0; border-radius: 18px; box-shadow: 0 24px 60px rgba(3, 12, 32, .35); }
+.ap-modal .modal-body { padding: 1.75rem 1.5rem 1rem; text-align: center; }
+.ap-modal .modal-footer { border: 0; padding: .5rem 1.5rem 1.5rem; justify-content: center; gap: .5rem; }
+.ap-modal-icon { width: 64px; height: 64px; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%; background: #fdecec; color: #d64545; }
+.ap-modal-icon .ap-icon { width: 1.8rem; height: 1.8rem; }
+.ap-modal h2 { font-size: 1.15rem; font-weight: 700; color: var(--ap-navy-800); margin-bottom: .4rem; }
+.ap-modal p { color: var(--ap-muted); margin: 0; }
+.ap-modal [data-delete-note]:not(:empty) { margin-top: .6rem; color: #a56a00; font-size: .88rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ap-btn, .ap-icon-btn { transition: none; }
+    .ap-btn:hover, .ap-icon-btn:hover { transform: none; }
+}
+
+/* ---------- AJAX bildirimleri (toast) ---------- */
+.ap-toast-area {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1090;
+    display: grid;
+    gap: .6rem;
+    width: min(380px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+.ap-toast {
+    pointer-events: auto;
+    padding: .8rem 1rem;
+    border-radius: 12px;
+    font-size: .9rem;
+    box-shadow: 0 12px 30px rgba(12, 35, 80, .18);
+    animation: ap-toast-in .2s ease;
+}
+.ap-toast.is-success { background: #e6f7ef; color: #0f6b44; border: 1px solid #bfe8d4; }
+.ap-toast.is-danger  { background: #fdecec; color: #a12a2a; border: 1px solid #f6caca; }
+@keyframes ap-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.ap-icon-btn.is-loading { opacity: .55; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .ap-toast { animation: none; } }

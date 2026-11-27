@@ -1,0 +1,6 @@
+@model QuestionViewModel
+@{
+    ViewData["Title"] = "Yeni Soru";
+    ViewData["Subtitle"] = ViewBag.ExamTitle as string;
+}
+<section class="ap-card ap-form-card"><partial name="_Form" model="Model" /></section>

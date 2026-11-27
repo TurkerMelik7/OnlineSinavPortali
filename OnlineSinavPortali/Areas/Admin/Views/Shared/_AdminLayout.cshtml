@@ -1,0 +1,133 @@
+@using System.Globalization
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Online Sınav Portalı Yönetim</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="ap-body">
+    <partial name="_Icons" />
+    @{
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var today =DateTime.Now.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"));
+    }
+
+    <div class="ap-shell">
+        <!-- Sol menü: lg ve üzerinde sabit, küçük ekranlarda açılır panel -->
+        <aside class="offcanvas-lg offcanvas-start ap-sidebar" tabindex="-1" id="adminSidebar"
+               aria-label="Yönetim menüsü">
+            <div class="offcanvas-header ap-brand">
+                <a class="ap-brand-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    <span class="ap-logo"><svg class="ap-icon"><use href="#i-cap" /></svg></span>
+                    <span>
+                        <span class="ap-brand-name">Sınav Portalı</span>
+                        <span class="ap-brand-sub">Yönetim Paneli</span>
+                    </span>
+                </a>
+                <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
+                        data-bs-target="#adminSidebar" aria-label="Menüyü kapat"></button>
+            </div>
+
+            <div class="offcanvas-body ap-sidebar-body">
+                <div class="ap-nav-title">Menü</div>
+                <nav class="ap-nav" aria-label="Ana menü">
+                    <a class="ap-link @(controller == "Dashboard" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-home" /></svg><span>Ana Sayfa</span>
+                    </a>
+
+                    <a class="ap-link @(controller == "Categories" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Categories" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-folder" /></svg><span>Kategori Yönetimi</span>
+                    </a>
+                    <a class="ap-link @(controller == "Exams" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Exams" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-file" /></svg><span>Sınav Yönetimi</span>
+                    </a>
+                    <a class="ap-link @(controller == "Questions" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Questions" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-help" /></svg><span>Soru Yönetimi</span>
+                    </a>
+                </nav>
+
+                <div class="ap-nav-title mt-auto">Oturum</div>
+                <nav class="ap-nav" aria-label="Oturum">
+                    @* Çıkış: POST + antiforgery (form tag helper belirteci otomatik ekler) *@
+                    <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="ap-link ap-link-btn">
+                            <svg class="ap-icon"><use href="#i-logout" /></svg><span>Çıkış Yap</span>
+                        </button>
+                    </form>
+                </nav>
+            </div>
+        </aside>
+
+        <div class="ap-main">
+            <header class="ap-header">
+                <button class="ap-menu-btn d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Menüyü aç">
+                    <svg class="ap-icon"><use href="#i-menu" /></svg>
+                </button>
+                <div class="ap-header-title">
+                    <h1>@ViewData["Title"]</h1>
+                    @if (ViewData["Subtitle"] is string subtitle)
+                    {
+                        <p>@subtitle</p>
+                    }
+                </div>
+                <div class="ap-user" title="@User.Identity?.Name">
+                    <span class="ap-avatar">@(fullName.Length > 0 ? fullName[..1].ToUpper(new CultureInfo("tr-TR")) : "?")</span>
+                    <span class="ap-user-name d-none d-md-inline">@fullName</span>
+                </div>
+                <div class="ap-date d-none d-lg-flex">
+                    <svg class="ap-icon"><use href="#i-calendar" /></svg>
+                    <span>@today</span>
+                </div>
+            </header>
+
+            <main class="ap-content">
+                @if (TempData["Success"] is string successMessage)
+                {
+                    <div class="ap-alert is-success" role="status">@successMessage</div>
+                }
+                @if (TempData["Error"] is string errorMessage)
+                {
+                    <div class="ap-alert is-danger" role="alert">@errorMessage</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <!-- AJAX işlemlerinin bildirimleri (admin.js doldurur) -->
+    <div id="toastArea" class="ap-toast-area" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Silme onay penceresi (tüm yönetim sayfalarında ortak) -->
+    <div class="modal fade ap-modal" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" asp-antiforgery="true">
+                    <div class="modal-body">
+                        <div class="ap-modal-icon"><svg class="ap-icon"><use href="#i-trash" /></svg></div>
+                        <h2 id="deleteModalTitle">Silmek istediğinize emin misiniz?</h2>
+                        <p><strong data-delete-name></strong> kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+                        <p data-delete-note></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="ap-btn ap-btn-light" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="ap-btn ap-btn-danger">Evet, Sil</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

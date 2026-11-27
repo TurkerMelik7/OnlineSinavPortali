@@ -1,0 +1,85 @@
+@model List<ExamViewModel>
+@{
+    ViewData["Title"] = "Sınav Yönetimi";
+    ViewData["Subtitle"] = "Sınavları oluşturun, düzenleyin ve yayın durumunu belirleyin";
+    var selectedCategoryId = ViewBag.SelectedCategoryId as int?;
+}
+
+<div class="ap-toolbar">
+    <form method="get" class="ap-filter">
+        <select name="categoryId" class="ap-input" aria-label="Kategoriye göre filtrele" asp-items="(SelectList)ViewBag.Categories" onchange="this.form.submit()">
+            <option value="">Tüm kategoriler</option>
+        </select>
+        <noscript><button type="submit" class="ap-btn ap-btn-light">Filtrele</button></noscript>
+        @if (selectedCategoryId.HasValue)
+        {
+            <a class="ap-btn ap-btn-light" asp-action="Index">Filtreyi temizle</a>
+        }
+    </form>
+    <a class="ap-btn ap-btn-primary" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Sınav</a>
+</div>
+
+<section class="ap-card">
+    @if (Model.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-file" /></svg></span>
+            <h3>@(selectedCategoryId.HasValue ? "Bu kategoride sınav yok" : "Henüz sınav eklenmemiş")</h3>
+            <p>İlk sınavı oluşturup ardından sorularını ekleyebilirsiniz.</p>
+            <a class="ap-btn ap-btn-primary mt-3" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Sınav Oluştur</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Sınav</th>
+                        <th>Kategori</th>
+                        <th class="text-center">Soru</th>
+                        <th class="text-center">Süre</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        var deleteNote = e.QuestionCount > 0 ? e.QuestionCount + " soru da birlikte silinecek." : "";
+                        <tr>
+                            <td class="ap-cell-title">
+                                @e.Title
+                                @if (!string.IsNullOrWhiteSpace(e.Description))
+                                {
+                                    <span class="ap-cell-sub">@(e.Description.Length > 70 ? e.Description[..70] + "…" : e.Description)</span>
+                                }
+                            </td>
+                            <td><span class="ap-chip">@(e.CategoryName ?? "-")</span></td>
+                            <td class="text-center">@e.QuestionCount</td>
+                            <td class="text-center text-nowrap">@e.DurationMinutes dk</td>
+                            <td>
+                                @* data-status-badge: AJAX ile durum değişince JavaScript bu rozeti günceller *@
+                                <span class="ap-badge @(e.IsActive ? "is-on" : "is-off")" data-status-badge>@(e.IsActive ? "Aktif" : "Pasif")</span>
+                            </td>
+                            <td>
+                                <div class="ap-actions">
+                                    <a class="ap-icon-btn" asp-controller="Questions" asp-action="Index" asp-route-examId="@e.Id" title="Soruları yönet" aria-label="@e.Title sorularını yönet"><svg class="ap-icon"><use href="#i-list" /></svg></a>
+                                    @* data-ajax-toggle: admin.js bu formu fetch ile gönderir; JS kapalıysa form normal POST olur *@
+                                    <form asp-action="ToggleActive" asp-route-id="@e.Id" asp-route-categoryId="@selectedCategoryId" method="post" data-ajax-toggle>
+                                        <button type="submit" class="ap-icon-btn is-success" data-toggle-button title="@(e.IsActive ? "Pasif yap" : "Aktif yap")" aria-label="@(e.IsActive ? "Pasif yap" : "Aktif yap")"><svg class="ap-icon"><use href="#i-power" /></svg></button>
+                                    </form>
+                                    <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@e.Id" title="Düzenle" aria-label="@e.Title sınavını düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                                    <button type="button" class="ap-icon-btn is-danger" title="Sil" aria-label="@e.Title sınavını sil"
+                                            data-delete-url="@Url.Action("Delete", "Exams", new { area = "Admin", id = e.Id })"
+                                            data-delete-name="@e.Title"
+                                            data-delete-note="@deleteNote"><svg class="ap-icon"><use href="#i-trash" /></svg></button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

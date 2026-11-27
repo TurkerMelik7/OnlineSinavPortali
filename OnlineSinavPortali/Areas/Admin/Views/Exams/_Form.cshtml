@@ -1,0 +1,46 @@
+@model ExamViewModel
+
+<form method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+    <div class="ap-field">
+        <label asp-for="Title" class="ap-label"></label>
+        <input asp-for="Title" class="ap-input" maxlength="150" required autofocus />
+        <span asp-validation-for="Title"></span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-md-6 ap-field">
+            <label asp-for="CategoryId" class="ap-label"></label>
+            <select asp-for="CategoryId" class="ap-input" asp-items="(SelectList)ViewBag.Categories" required>
+                <option value="">Kategori seçiniz</option>
+            </select>
+            <span asp-validation-for="CategoryId"></span>
+        </div>
+        <div class="col-12 col-md-6 ap-field">
+            <label asp-for="DurationMinutes" class="ap-label"></label>
+            <input asp-for="DurationMinutes" type="number" class="ap-input" min="1" max="600" required />
+            <span asp-validation-for="DurationMinutes"></span>
+            <span class="ap-hint">1 ile 600 dakika arasında.</span>
+        </div>
+    </div>
+
+    <div class="ap-field">
+        <label asp-for="Description" class="ap-label"></label>
+        <textarea asp-for="Description" class="ap-input" maxlength="1000"></textarea>
+        <span asp-validation-for="Description"></span>
+        <span class="ap-hint">İsteğe bağlı, en fazla 1000 karakter.</span>
+    </div>
+
+    <label class="ap-check">
+        <input asp-for="IsActive" type="checkbox" />
+        <span>Sınav aktif (yayında)</span>
+    </label>
+
+    <div class="ap-form-actions">
+        <button type="submit" class="ap-btn ap-btn-primary">Kaydet</button>
+        <a class="ap-btn ap-btn-light" asp-action="Index">Vazgeç</a>
+    </div>
+</form>

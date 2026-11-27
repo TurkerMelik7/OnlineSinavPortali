@@ -1,0 +1,48 @@
+@model QuestionViewModel
+
+<form method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ExamId" />
+
+    <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+    <div class="ap-field">
+        <label asp-for="Text" class="ap-label"></label>
+        <textarea asp-for="Text" class="ap-input" maxlength="2000" required autofocus></textarea>
+        <span asp-validation-for="Text"></span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-6 ap-field">
+            <label asp-for="Points" class="ap-label"></label>
+            <input asp-for="Points" type="number" class="ap-input" min="1" max="100" required />
+            <span asp-validation-for="Points"></span>
+        </div>
+        <div class="col-6 ap-field">
+            <label asp-for="Order" class="ap-label"></label>
+            <input asp-for="Order" type="number" class="ap-input" min="1" max="10000" required />
+            <span asp-validation-for="Order"></span>
+        </div>
+    </div>
+
+    <div class="ap-field">
+        <span class="ap-label">Cevap Seçenekleri</span>
+        <span class="ap-hint mb-2">En az 2 seçenek doldurun, boş bırakılanlar kaydedilmez. Doğru cevabı soldaki daireyle işaretleyin; yalnızca bir seçenek doğru olabilir.</span>
+
+        @for (var i = 0; i < Model.Options.Count; i++)
+        {
+            <div class="ap-option-row">
+                <input type="radio" class="ap-radio" name="CorrectIndex" value="@i" checked="@(Model.CorrectIndex == i)" aria-label="@((char)('A' + i)) seçeneği doğru cevap" />
+                <span class="ap-option-letter">@((char)('A' + i))</span>
+                <input asp-for="Options[i].Text" class="ap-input" maxlength="500" placeholder="@((char)('A' + i)) seçeneği" />
+            </div>
+        }
+        <span asp-validation-for="Options"></span>
+        <span asp-validation-for="CorrectIndex"></span>
+    </div>
+
+    <div class="ap-form-actions">
+        <button type="submit" class="ap-btn ap-btn-primary">Kaydet</button>
+        <a class="ap-btn ap-btn-light" asp-action="Index" asp-route-examId="@Model.ExamId">Vazgeç</a>
+    </div>
+</form>

@@ -1,0 +1,118 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["Subtitle"] = "Sınav portalının genel durumu";
+
+    var passiveCount = Model.ExamCount - Model.ActiveExamCount;
+    var activePercent = Model.ExamCount == 0 ? 0 : (int)Math.Round(Model.ActiveExamCount * 100.0 / Model.ExamCount);
+    var avgQuestions = Model.ExamCount == 0 ? 0 : Model.QuestionCount / (double)Model.ExamCount;
+}
+
+<section class="ap-hero">
+    <div>
+        <h2>Hoş geldiniz</h2>
+        <p>Kategorileri, sınavları ve soruları tek yerden yönetin. Aşağıda portalın güncel özetini görebilirsiniz.</p>
+    </div>
+    <svg class="ap-hero-art" aria-hidden="true"><use href="#i-cap" /></svg>
+</section>
+
+<section class="row g-3 g-xl-4 mb-4" aria-label="İstatistikler">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-blue); --c-soft: var(--ap-blue-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-folder" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Toplam Kategori</div>
+                <div class="ap-stat-value">@Model.CategoryCount</div>
+                <div class="ap-stat-foot">Sınavları gruplayan başlıklar</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-violet); --c-soft: var(--ap-violet-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-file" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Toplam Sınav</div>
+                <div class="ap-stat-value">@Model.ExamCount</div>
+                <div class="ap-stat-foot">@passiveCount pasif sınav</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-green); --c-soft: var(--ap-green-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-check" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Aktif Sınav</div>
+                <div class="ap-stat-value">@Model.ActiveExamCount</div>
+                <div class="ap-progress" role="progressbar" aria-valuenow="@activePercent" aria-valuemin="0" aria-valuemax="100" aria-label="Aktif sınav oranı">
+                    <span style="width:@activePercent%"></span>
+                </div>
+                <div class="ap-stat-foot">Sınavların %@activePercent kadarı aktif</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-amber); --c-soft: var(--ap-amber-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-help" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Toplam Soru</div>
+                <div class="ap-stat-value">@Model.QuestionCount</div>
+                <div class="ap-stat-foot">Sınav başına ortalama @avgQuestions.ToString("0.#")</div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Son Eklenen Sınavlar</h2>
+        <span class="ap-chip">Son 5 kayıt</span>
+    </div>
+
+    @if (Model.RecentExams.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-inbox" /></svg></span>
+            <h3>Henüz sınav eklenmemiş</h3>
+            <p>Sınav eklendiğinde en son eklenenler burada listelenecek.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Sınav</th>
+                        <th>Kategori</th>
+                        <th class="text-center">Soru</th>
+                        <th class="text-center">Süre</th>
+                        <th>Durum</th>
+                        <th>Eklenme Tarihi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var exam in Model.RecentExams)
+                    {
+                        <tr>
+                            <td class="ap-cell-title">@exam.Title</td>
+                            <td><span class="ap-chip">@(exam.Category?.Name ?? "-")</span></td>
+                            <td class="text-center">@exam.Questions.Count</td>
+                            <td class="text-center text-nowrap">@exam.DurationMinutes dk</td>
+                            <td>
+                                @if (exam.IsActive)
+                                {
+                                    <span class="ap-badge is-on">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="ap-badge is-off">Pasif</span>
+                                }
+                            </td>
+                            <td class="text-nowrap text-muted">@exam.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

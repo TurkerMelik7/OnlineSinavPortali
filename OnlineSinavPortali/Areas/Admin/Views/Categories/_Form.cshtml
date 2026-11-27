@@ -1,0 +1,25 @@
+@model CategoryViewModel
+
+<form method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+    <div class="ap-field">
+        <label asp-for="Name" class="ap-label"></label>
+        <input asp-for="Name" class="ap-input" maxlength="100" required autofocus />
+        <span asp-validation-for="Name"></span>
+    </div>
+
+    <div class="ap-field">
+        <label asp-for="Description" class="ap-label"></label>
+        <textarea asp-for="Description" class="ap-input" maxlength="500"></textarea>
+        <span asp-validation-for="Description"></span>
+        <span class="ap-hint">İsteğe bağlı, en fazla 500 karakter.</span>
+    </div>
+
+    <div class="ap-form-actions">
+        <button type="submit" class="ap-btn ap-btn-primary">Kaydet</button>
+        <a class="ap-btn ap-btn-light" asp-action="Index">Vazgeç</a>
+    </div>
+</form>

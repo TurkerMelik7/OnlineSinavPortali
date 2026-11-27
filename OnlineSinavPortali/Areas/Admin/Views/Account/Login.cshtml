@@ -1,0 +1,51 @@
+@model AdminLoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Yönetici Girişi";
+}
+
+<div class="ap-auth-card">
+    <div class="ap-auth-brand">
+        <span class="ap-logo"><svg class="ap-icon"><use href="#i-cap" /></svg></span>
+        <div>
+            <div class="ap-brand-name">Sınav Portalı</div>
+            <div class="ap-brand-sub">Yönetim Paneli</div>
+        </div>
+    </div>
+
+    <h1 class="ap-auth-title">Yönetici Girişi</h1>
+    <p class="ap-auth-lead">Devam etmek için hesabınızla giriş yapın.</p>
+
+    @if (ViewData["Warning"] is string warning)
+    {
+        <div class="ap-alert is-warning" role="alert">@warning</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="ap-alert is-danger" role="alert">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct())
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+
+    <form asp-area="Admin" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(ViewData["ReturnUrl"])" method="post" novalidate>
+        <div class="ap-field">
+            <label asp-for="Username" class="ap-label"></label>
+            <input asp-for="Username" class="ap-input" autocomplete="username" autofocus required maxlength="50" />
+        </div>
+
+        <div class="ap-field">
+            <label asp-for="Password" class="ap-label"></label>
+            <input asp-for="Password" class="ap-input" autocomplete="current-password" required />
+        </div>
+
+        <label class="ap-check">
+            <input asp-for="RememberMe" type="checkbox" />
+            <span>Beni hatırla (7 gün)</span>
+        </label>
+
+        <button type="submit" class="ap-btn-primary ap-btn-block">Giriş Yap</button>
+    </form>
+</div>

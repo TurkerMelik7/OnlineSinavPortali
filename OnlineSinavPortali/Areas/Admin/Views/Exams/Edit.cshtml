@@ -1,0 +1,6 @@
+@model ExamViewModel
+@{
+    ViewData["Title"] = "Sınavı Düzenle";
+    ViewData["Subtitle"] = Model.Title;
+}
+<section class="ap-card ap-form-card"><partial name="_Form" model="Model" /></section>

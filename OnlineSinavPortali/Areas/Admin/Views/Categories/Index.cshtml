@@ -1,0 +1,75 @@
+@model List<CategoryViewModel>
+@{
+    ViewData["Title"] = "Kategori Yönetimi";
+    ViewData["Subtitle"] = "Sınavları gruplandıran kategoriler";
+}
+
+<div class="ap-toolbar">
+    <p class="ap-toolbar-text">Toplam <strong>@Model.Count</strong> kategori</p>
+    <a class="ap-btn ap-btn-primary" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Kategori</a>
+</div>
+
+<section class="ap-card">
+    @if (Model.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-folder" /></svg></span>
+            <h3>Henüz kategori eklenmemiş</h3>
+            <p>Sınavları düzenli tutmak için ilk kategoriyi oluşturun.</p>
+            <a class="ap-btn ap-btn-primary mt-3" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Kategori Ekle</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Kategori</th>
+                        <th class="text-center">Sınav</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="ap-cell-title">
+                                @c.Name
+                                @if (!string.IsNullOrWhiteSpace(c.Description))
+                                {
+                                    <span class="ap-cell-sub">@c.Description</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (c.ExamCount > 0)
+                                {
+                                    <a class="ap-chip text-decoration-none" asp-controller="Exams" asp-action="Index" asp-route-categoryId="@c.Id">@c.ExamCount sınav</a>
+                                }
+                                else
+                                {
+                                    <span class="ap-chip">Sınav yok</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="ap-actions">
+                                    <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@c.Id" title="Düzenle" aria-label="@c.Name kategorisini düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                                    @if (c.ExamCount > 0)
+                                    {
+                                        <span class="ap-icon-btn is-disabled" title="Bağlı sınavı olan kategori silinemez" aria-label="Silinemez: bağlı sınav var"><svg class="ap-icon"><use href="#i-trash" /></svg></span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="ap-icon-btn is-danger" title="Sil" aria-label="@c.Name kategorisini sil"
+                                                data-delete-url="@Url.Action("Delete", "Categories", new { area = "Admin", id = c.Id })"
+                                                data-delete-name="@c.Name"><svg class="ap-icon"><use href="#i-trash" /></svg></button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,123 @@
+@model QuestionIndexViewModel
+@{
+    ViewData["Title"] = "Soru Yönetimi";
+    var exam = Model.Exam;
+    ViewData["Subtitle"] = exam is null ? "Sorularını yönetmek istediğiniz sınavı seçin" : exam.Title;
+}
+
+@if (exam is null)
+{
+    <section class="ap-card">
+        @if (Model.Exams.Count == 0)
+        {
+            <div class="ap-empty">
+                <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-file" /></svg></span>
+                <h3>Önce bir sınav oluşturun</h3>
+                <p>Sorular bir sınava bağlıdır. Sınav oluşturduktan sonra buradan soru ekleyebilirsiniz.</p>
+                <a class="ap-btn ap-btn-primary mt-3" asp-controller="Exams" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Sınav Oluştur</a>
+            </div>
+        }
+        else
+        {
+            <div class="ap-card-head">
+                <h2>Sınav Seçin</h2>
+                <span class="ap-chip">@Model.Exams.Count sınav</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table ap-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sınav</th>
+                            <th>Kategori</th>
+                            <th class="text-center">Soru</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Exams)
+                        {
+                            <tr>
+                                <td class="ap-cell-title">@e.Title</td>
+                                <td><span class="ap-chip">@(e.CategoryName ?? "-")</span></td>
+                                <td class="text-center">@e.QuestionCount</td>
+                                <td>
+                                    @if (e.IsActive)
+                                    {
+                                        <span class="ap-badge is-on">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ap-badge is-off">Pasif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="ap-actions">
+                                        <a class="ap-btn ap-btn-light" asp-action="Index" asp-route-examId="@e.Id"><svg class="ap-icon"><use href="#i-list" /></svg>Soruları Yönet</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <div class="ap-toolbar">
+        <p class="ap-toolbar-text">
+            <span class="ap-chip">@(exam.CategoryName ?? "-")</span>
+            <strong>@Model.Questions.Count</strong> soru · toplam <strong>@Model.TotalPoints</strong> puan · @exam.DurationMinutes dk
+        </p>
+        <div class="ap-toolbar-actions">
+            <a class="ap-btn ap-btn-light" asp-action="Index" asp-route-examId="@((int?)null)"><svg class="ap-icon"><use href="#i-back" /></svg>Sınav Seç</a>
+            <a class="ap-btn ap-btn-primary" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Soru</a>
+        </div>
+    </div>
+
+    <section class="ap-card">
+        @if (Model.Questions.Count == 0)
+        {
+            <div class="ap-empty">
+                <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-help" /></svg></span>
+                <h3>Bu sınavda henüz soru yok</h3>
+                <p>İlk soruyu ekleyip cevap seçeneklerini ve doğru cevabı belirleyin.</p>
+                <a class="ap-btn ap-btn-primary mt-3" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Soru Ekle</a>
+            </div>
+        }
+        else
+        {
+            @foreach (var q in Model.Questions)
+            {
+                <article class="ap-question">
+                    <div class="ap-question-head">
+                        <span class="ap-question-no">@q.Order</span>
+                        <div class="ap-question-text">@q.Text</div>
+                        <span class="ap-chip text-nowrap">@q.Points puan</span>
+                        <div class="ap-actions">
+                            <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@q.Id" title="Düzenle" aria-label="Soruyu düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                            <button type="button" class="ap-icon-btn is-danger" title="Sil" aria-label="Soruyu sil"
+                                    data-delete-url="@Url.Action("Delete", "Questions", new { area = "Admin", id = q.Id })"
+                                    data-delete-name="@(q.Text.Length > 60 ? q.Text[..60] + "…" : q.Text)"
+                                    data-delete-note="Sorunun cevap seçenekleri de silinecek."><svg class="ap-icon"><use href="#i-trash" /></svg></button>
+                        </div>
+                    </div>
+                    <ul class="ap-question-opts">
+                        @foreach (var o in q.Options)
+                        {
+                            <li class="@(o.IsCorrect ? "is-correct" : "")">
+                                @if (o.IsCorrect)
+                                {
+                                    <svg class="ap-icon" role="img" aria-label="Doğru cevap"><use href="#i-check" /></svg>
+                                }
+                                <span>@o.Text</span>
+                            </li>
+                        }
+                    </ul>
+                </article>
+            }
+        }
+    </section>
+}
