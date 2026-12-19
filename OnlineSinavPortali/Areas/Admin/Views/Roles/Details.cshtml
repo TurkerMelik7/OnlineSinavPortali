@@ -1,0 +1,45 @@
+@model RoleUsersViewModel
+@{
+    ViewData["Title"] = Model.Role.Name + " rolü";
+    ViewData["Subtitle"] = "Bu roldeki kullanıcılar";
+}
+
+<div class="ap-toolbar">
+    <a class="ap-btn ap-btn-light" asp-action="Index"><svg class="ap-icon"><use href="#i-back" /></svg>Rollere dön</a>
+    @if (Model.Role.IsSystem) { <span class="ap-badge is-role is-system">Sistem rolü</span> }
+</div>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Kullanıcılar</h2>
+        <span class="ap-chip">@Model.Users.Count kullanıcı</span>
+    </div>
+
+    @if (Model.Users.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-users" /></svg></span>
+            <h3>Bu rolde kullanıcı yok</h3>
+            <p>Kullanıcıların rolünü kullanıcı düzenleme ekranından atayabilirsiniz.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Kayıt Tarihi</th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr>
+                            <td class="ap-cell-title"><a class="ap-link-plain" asp-controller="Users" asp-action="Details" asp-route-id="@u.Id">@u.FullName</a><span class="ap-cell-sub">@u.UserName</span></td>
+                            <td class="text-break">@u.Email</td>
+                            <td><span class="ap-badge @(u.IsActive ? "is-on" : "is-off")">@(u.IsActive ? "Aktif" : "Pasif")</span></td>
+                            <td class="text-nowrap text-muted">@u.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

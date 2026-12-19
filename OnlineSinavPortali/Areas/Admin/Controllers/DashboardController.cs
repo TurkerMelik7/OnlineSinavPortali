@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using OnlineSinavPortali.Areas.Admin.Models;
+using OnlineSinavPortali.Data;
 using OnlineSinavPortali.Models;
 using OnlineSinavPortali.Repositories;
+using OnlineSinavPortali.Services;
 
 namespace OnlineSinavPortali.Areas.Admin.Controllers;
 
@@ -11,14 +13,26 @@ public class DashboardController : AdminControllerBase
     private readonly IRepository<Category> _categories;
     private readonly IExamRepository _exams;
     private readonly IRepository<Question> _questions;
+    private readonly IExamAttemptRepository _attempts;
+    private readonly IExamAttemptService _attemptService;
+    private readonly IUserRepository _users;
     private readonly IMapper _mapper;
+    private readonly TimeProvider _clock;
 
     public DashboardController(
         IRepository<Category> categories,
         IExamRepository exams,
         IRepository<Question> questions,
-        IMapper mapper)
+        IExamAttemptRepository attempts,
+        IExamAttemptService attemptService,
+        IUserRepository users,
+        IMapper mapper,
+        TimeProvider clock)
     {
+        _attempts = attempts;
+        _attemptService = attemptService;
+        _users = users;
+        _clock = clock;
         _categories = categories;
         _exams = exams;
         _questions = questions;
@@ -27,6 +41,9 @@ public class DashboardController : AdminControllerBase
 
     public async Task<IActionResult> Index()
     {
+        // Süresi dolmuş denemeler kapatılmadan "şu an sınavda" sayısı ve ortalamalar yanlış olur.
+        await _attemptService.FinalizeExpiredAsync();
+
         // DbContext tek istekte eşzamanlı sorguyu desteklemez; sırayla çalıştırılır.
         var model = new DashboardViewModel
         {
@@ -34,7 +51,13 @@ public class DashboardController : AdminControllerBase
             ExamCount = await _exams.CountAsync(),
             ActiveExamCount = await _exams.CountAsync(e => e.IsActive),
             QuestionCount = await _questions.CountAsync(),
-            RecentExams = _mapper.Map<List<ExamViewModel>>(await _exams.GetRecentAsync(5))
+            RecentExams = _mapper.Map<List<ExamViewModel>>(await _exams.GetRecentAsync(5)),
+            StudentCount = await _users.CountInRoleAsync(AppRoles.Ogrenci),
+            AttemptCount = await _attempts.CountAsync(),
+            InProgressStudentCount = await _attempts.CountStudentsInProgressAsync(_clock.GetUtcNow().UtcDateTime),
+            AveragePercentage = await _attempts.GetOverallAveragePercentageAsync(),
+            RecentSubmissions = _mapper.Map<List<AdminResultItemViewModel>>(await _attempts.GetRecentSubmittedAsync(8)),
+            RecentStudents = _mapper.Map<List<RecentStudentViewModel>>(await _users.GetRecentInRoleAsync(AppRoles.Ogrenci, 6))
         };
 
         return View(model);

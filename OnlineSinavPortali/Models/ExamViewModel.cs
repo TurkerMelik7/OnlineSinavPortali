@@ -51,6 +51,11 @@ public class ExamViewModel : IValidatableObject
 
     /// <summary>Sınava yapılmış giriş (deneme) sayısı; sınav silme ve soru düzenleme korumaları için.</summary>
     public int AttemptCount { get; set; }
+
+    // Sınav listesi istatistikleri (teslim edilmiş denemelerden; denetleyici doldurur)
+    public int SubmittedCount { get; set; }
+    public double AveragePercentage { get; set; }
+    public double PassRate { get; set; }
     public bool HasAttempts => AttemptCount > 0;
 
     // Sınav yalnızca başlangıç-bitiş aralığında girilebilir; bitiş başlangıçtan sonra olmalıdır.

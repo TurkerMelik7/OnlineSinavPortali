@@ -1,0 +1,71 @@
+@model UserDetailsViewModel
+@{
+    var u = Model.User;
+    ViewData["Title"] = u.FullName;
+    ViewData["Subtitle"] = "Kullanıcı bilgileri ve sınav sonuçları";
+}
+
+<div class="ap-toolbar">
+    <a class="ap-btn ap-btn-light" asp-action="Index"><svg class="ap-icon"><use href="#i-back" /></svg>Kullanıcılara dön</a>
+    <div class="ap-toolbar-actions">
+        <a class="ap-btn ap-btn-light" asp-action="ResetPassword" asp-route-id="@u.Id"><svg class="ap-icon"><use href="#i-key" /></svg>Parola Sıfırla</a>
+        <a class="ap-btn ap-btn-primary" asp-action="Edit" asp-route-id="@u.Id"><svg class="ap-icon"><use href="#i-edit" /></svg>Düzenle</a>
+    </div>
+</div>
+
+<section class="ap-card mb-4">
+    <dl class="ap-kv">
+        <div><dt>Ad Soyad</dt><dd>@u.FullName</dd></div>
+        <div><dt>Kullanıcı Adı</dt><dd>@u.UserName</dd></div>
+        <div><dt>E-posta</dt><dd>@u.Email</dd></div>
+        <div><dt>Roller</dt><dd><div class="ap-roles">@foreach (var r in u.Roles) { <span class="ap-badge is-role">@r</span> }</div></dd></div>
+        <div><dt>Durum</dt><dd><span class="ap-badge @(u.IsActive ? "is-on" : "is-off")">@(u.IsActive ? "Aktif" : "Pasif")</span></dd></div>
+        <div><dt>Kayıt Tarihi</dt><dd>@u.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd></div>
+    </dl>
+</section>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Girdiği Sınavlar</h2>
+        <span class="ap-chip">@Model.Attempts.Count sınav</span>
+    </div>
+
+    @if (Model.Attempts.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-inbox" /></svg></span>
+            <h3>Henüz sınava girmemiş</h3>
+            <p>Bu kullanıcının sınav denemesi bulunmuyor. Denemesi olmayan hesap da silinmez; gerekirse pasife alınır.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Sınav</th>
+                        <th class="text-center">Puan</th>
+                        <th>Sonuç</th>
+                        <th>Başlama</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Attempts)
+                    {
+                        <tr>
+                            <td class="ap-cell-title">@a.ExamTitle<span class="ap-cell-sub">@(a.CategoryName ?? "-")</span></td>
+                            <td class="text-center text-nowrap">@(a.IsSubmitted ? $"{a.Score} / {a.TotalPoints} (%{a.Percentage:0.#})" : "-")</td>
+                            <td><partial name="_VerdictBadge" model="a" /></td>
+                            <td class="text-nowrap text-muted">@a.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><partial name="_StatusBadge" model="a.Status" /></td>
+                            <td><div class="ap-actions"><a class="ap-icon-btn" asp-controller="Results" asp-action="Details" asp-route-id="@a.AttemptId" title="Sonuç detayı" aria-label="@a.ExamTitle sonuç detayı"><svg class="ap-icon"><use href="#i-eye" /></svg></a></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

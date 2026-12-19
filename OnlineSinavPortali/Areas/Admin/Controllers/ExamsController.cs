@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Models;
+using OnlineSinavPortali.Areas.Admin.Models;
 using OnlineSinavPortali.Repositories;
+using OnlineSinavPortali.Services;
 
 namespace OnlineSinavPortali.Areas.Admin.Controllers;
 
@@ -13,11 +15,13 @@ public class ExamsController : AdminControllerBase
     private readonly ICategoryRepository _categories;
     private readonly IRepository<Question> _questions;
     private readonly IExamAttemptRepository _attempts;
+    private readonly IExamAttemptService _attemptService;
     private readonly IMapper _mapper;
 
     public ExamsController(IExamRepository exams, ICategoryRepository categories, IRepository<Question> questions,
-        IExamAttemptRepository attempts, IMapper mapper)
+        IExamAttemptRepository attempts, IExamAttemptService attemptService, IMapper mapper)
     {
+        _attemptService = attemptService;
         _exams = exams;
         _categories = categories;
         _questions = questions;
@@ -27,6 +31,9 @@ public class ExamsController : AdminControllerBase
 
     public async Task<IActionResult> Index(int? categoryId)
     {
+        // Süresi dolmuş denemeler kapatılmadan istatistikler eksik kalır.
+        await _attemptService.FinalizeExpiredAsync();
+
         var exams = await _exams.GetAllWithCategoryAsync();
         if (categoryId.HasValue)
             exams = exams.Where(e => e.CategoryId == categoryId.Value).ToList();
@@ -35,12 +42,43 @@ public class ExamsController : AdminControllerBase
 
         // Girişi (denemesi) olan sınavlar silinemez; listede göstermek için sayıları doldur.
         var attemptCounts = await _attempts.GetCountsByExamAsync();
+        var summaries = await _attempts.GetSummariesByExamAsync();
         foreach (var item in list)
+        {
             item.AttemptCount = attemptCounts.GetValueOrDefault(item.Id);
+            if (summaries.TryGetValue(item.Id, out var summary))
+            {
+                item.SubmittedCount = summary.SubmittedCount;
+                item.AveragePercentage = summary.AveragePercentage;
+                item.PassRate = summary.PassRate;
+            }
+        }
 
         await FillCategoriesAsync(categoryId);
         ViewBag.SelectedCategoryId = categoryId;
         return View(list);
+    }
+
+    // Sınav istatistikleri: katılım, ortalama, dağılım ve soru bazlı analiz
+    public async Task<IActionResult> Stats(int id)
+    {
+        await _attemptService.FinalizeExpiredAsync();
+
+        var exam = await _exams.GetWithQuestionsAsync(id);
+        if (exam is null) return MissingExam();
+
+        var submitted = await _attempts.GetSubmittedWithAnswersAsync(id);
+
+        return View(new ExamStatsViewModel
+        {
+            ExamId = exam.Id,
+            ExamTitle = exam.Title,
+            CategoryName = exam.Category?.Name,
+            PassingScore = exam.PassingScore,
+            QuestionCount = exam.Questions.Count,
+            InProgressCount = await _attempts.CountAsync(a => a.ExamId == id && a.SubmittedAt == null),
+            Stats = ExamStatisticsCalculator.Calculate(ExamStatisticsCalculator.QuestionsOf(exam), ExamStatisticsCalculator.AttemptsOf(submitted))
+        });
     }
 
     [HttpGet]

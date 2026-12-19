@@ -4,6 +4,18 @@ using OnlineSinavPortali.Models;
 
 namespace OnlineSinavPortali.Repositories;
 
+/// <summary>Sonuç listesi durum filtresi. Submitted = süre dolmadan teslim; AutoSubmitted = süre dolduğu için otomatik kapanan.</summary>
+public enum AttemptStatusFilter { All, InProgress, Submitted, AutoSubmitted }
+
+/// <summary>Yönetici sonuç araması: sınav, öğrenci (ad, kullanıcı adı, e-posta) ve durum.</summary>
+public record AttemptSearchCriteria(int? ExamId, string? Query, AttemptStatusFilter Status, int Page = 1, int PageSize = 20);
+
+/// <summary>Bir sınavın teslim edilmiş denemelerinin özeti.</summary>
+public record ExamAttemptSummary(int SubmittedCount, double AveragePercentage, int PassedCount)
+{
+    public double PassRate => SubmittedCount == 0 ? 0 : Math.Round(PassedCount * 100d / SubmittedCount, 1);
+}
+
 public interface IExamAttemptRepository : IRepository<ExamAttempt>
 {
     /// <summary>Öğrencinin tüm denemeleri (sınav ve kategorisiyle), en yeni önce.</summary>
@@ -40,6 +52,29 @@ public interface IExamAttemptRepository : IRepository<ExamAttempt>
     /// Sonuç alanları <paramref name="attempt"/> üzerinde önceden doldurulmuş olmalıdır. Eşzamanlı ikinci teslimde false döner.
     /// </summary>
     Task<bool> TrySubmitAsync(ExamAttempt attempt);
+
+    // --- Yönetici: sonuçlar ve istatistikler ---
+
+    /// <summary>Sonuç listesi (öğrenci, sınav ve kategorisiyle), en yeni önce, sayfalı.</summary>
+    Task<PagedResult<ExamAttempt>> SearchAsync(AttemptSearchCriteria criteria);
+
+    /// <summary>Aynı filtreyle tüm sonuçlar (CSV dışa aktarma için; sayfalama yok).</summary>
+    Task<List<ExamAttempt>> SearchAllAsync(AttemptSearchCriteria criteria);
+
+    /// <summary>Sınav Id → teslim edilmiş denemelerin özeti (ortalama yüzde, geçen sayısı).</summary>
+    Task<Dictionary<int, ExamAttemptSummary>> GetSummariesByExamAsync();
+
+    /// <summary>Bir sınavın teslim edilmiş denemeleri cevaplarıyla (istatistik için, izlenmez).</summary>
+    Task<List<ExamAttempt>> GetSubmittedWithAnswersAsync(int examId);
+
+    /// <summary>Teslim edilmiş tüm denemelerin başarı yüzdesi ortalaması (yoksa 0).</summary>
+    Task<double> GetOverallAveragePercentageAsync();
+
+    /// <summary>En son teslim edilen denemeler (öğrenci ve sınavıyla).</summary>
+    Task<List<ExamAttempt>> GetRecentSubmittedAsync(int count);
+
+    /// <summary>Şu an sınavda olan (teslim edilmemiş, süresi dolmamış) farklı öğrenci sayısı.</summary>
+    Task<int> CountStudentsInProgressAsync(DateTime nowUtc);
 }
 
 public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemptRepository
@@ -123,4 +158,87 @@ public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemp
         }
         return rows > 0;
     }
+
+    // ---------- Yönetici ----------
+
+    private IQueryable<ExamAttempt> Filter(AttemptSearchCriteria c)
+    {
+        var query = _set.AsNoTracking()
+            .Include(a => a.User)
+            .Include(a => a.Exam).ThenInclude(e => e!.Category)
+            .AsQueryable();
+
+        if (c.ExamId.HasValue)
+            query = query.Where(a => a.ExamId == c.ExamId.Value);
+
+        if (!string.IsNullOrWhiteSpace(c.Query))
+        {
+            var term = c.Query.Trim();
+            query = query.Where(a => a.User!.FullName.Contains(term)
+                                     || (a.User.UserName != null && a.User.UserName.Contains(term))
+                                     || (a.User.Email != null && a.User.Email.Contains(term)));
+        }
+
+        query = c.Status switch
+        {
+            AttemptStatusFilter.InProgress => query.Where(a => a.SubmittedAt == null),
+            AttemptStatusFilter.Submitted => query.Where(a => a.SubmittedAt != null && a.SubmittedAt < a.Deadline),
+            AttemptStatusFilter.AutoSubmitted => query.Where(a => a.SubmittedAt != null && a.SubmittedAt >= a.Deadline),
+            _ => query
+        };
+
+        return query.OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id);
+    }
+
+    public async Task<PagedResult<ExamAttempt>> SearchAsync(AttemptSearchCriteria c)
+    {
+        var query = Filter(c);
+        var total = await query.CountAsync();
+        var page = Math.Max(1, c.Page);
+        var items = await query.Skip((page - 1) * c.PageSize).Take(c.PageSize).ToListAsync();
+        return new PagedResult<ExamAttempt>(items, total, page, c.PageSize);
+    }
+
+    public Task<List<ExamAttempt>> SearchAllAsync(AttemptSearchCriteria c) => Filter(c).ToListAsync();
+
+    public async Task<Dictionary<int, ExamAttemptSummary>> GetSummariesByExamAsync()
+    {
+        var rows = await _set
+            .Where(a => a.SubmittedAt != null)
+            .GroupBy(a => a.ExamId)
+            .Select(g => new
+            {
+                ExamId = g.Key,
+                Submitted = g.Count(),
+                Average = g.Average(a => a.TotalPoints == 0 ? 0.0 : a.Score * 100.0 / a.TotalPoints),
+                Passed = g.Count(a => a.IsPassed)
+            })
+            .ToListAsync();
+
+        return rows.ToDictionary(r => r.ExamId, r => new ExamAttemptSummary(r.Submitted, Math.Round(r.Average, 1), r.Passed));
+    }
+
+    public Task<List<ExamAttempt>> GetSubmittedWithAnswersAsync(int examId) =>
+        _set.AsNoTracking().Include(a => a.Answers)
+            .Where(a => a.ExamId == examId && a.SubmittedAt != null)
+            .ToListAsync();
+
+    public async Task<double> GetOverallAveragePercentageAsync()
+    {
+        var average = await _set
+            .Where(a => a.SubmittedAt != null && a.TotalPoints > 0)
+            .Select(a => (double?)(a.Score * 100.0 / a.TotalPoints))
+            .AverageAsync();
+        return Math.Round(average ?? 0, 1);
+    }
+
+    public Task<List<ExamAttempt>> GetRecentSubmittedAsync(int count) =>
+        _set.AsNoTracking().Include(a => a.User).Include(a => a.Exam)
+            .Where(a => a.SubmittedAt != null)
+            .OrderByDescending(a => a.SubmittedAt).ThenByDescending(a => a.Id)
+            .Take(count)
+            .ToListAsync();
+
+    public Task<int> CountStudentsInProgressAsync(DateTime nowUtc) =>
+        _set.Where(a => a.SubmittedAt == null && a.Deadline > nowUtc).Select(a => a.UserId).Distinct().CountAsync();
 }

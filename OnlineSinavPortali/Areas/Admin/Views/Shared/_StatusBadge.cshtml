@@ -1,0 +1,5 @@
+@model AdminAttemptStatus
+@{
+    var css = Model switch { AdminAttemptStatus.InProgress => "is-info", AdminAttemptStatus.AutoSubmitted => "is-warn", _ => "is-off" };
+}
+<span class="ap-badge @css">@ResultLabels.Status(Model)</span>

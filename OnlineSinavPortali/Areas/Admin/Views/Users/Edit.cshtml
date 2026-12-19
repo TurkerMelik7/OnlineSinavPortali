@@ -1,0 +1,42 @@
+@model UserEditViewModel
+@{
+    ViewData["Title"] = "Kullanıcıyı Düzenle";
+    ViewData["Subtitle"] = Model.UserName;
+}
+
+<section class="ap-card ap-form-card">
+    <form method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+        <div class="ap-field">
+            <label class="ap-label">Kullanıcı Adı</label>
+            <input class="ap-input" value="@Model.UserName" disabled />
+            <span class="ap-hint">Kullanıcı adı değiştirilemez.</span>
+        </div>
+        <div class="ap-field">
+            <label asp-for="FullName" class="ap-label"></label>
+            <input asp-for="FullName" class="ap-input" maxlength="100" autofocus />
+            <span asp-validation-for="FullName"></span>
+        </div>
+        <div class="ap-field">
+            <label asp-for="Email" class="ap-label"></label>
+            <input asp-for="Email" type="email" class="ap-input" maxlength="256" />
+            <span asp-validation-for="Email"></span>
+        </div>
+
+        <div class="ap-field">
+            <span class="ap-label">Roller</span>
+            <partial name="_RolePicker" model="(Model.AllRoles, Model.SelectedRoles, Model.IsCurrentUser)" />
+            <span asp-validation-for="SelectedRoles"></span>
+            @if (Model.IsCurrentUser)
+            {
+                <span class="ap-hint">Kendi hesabınızın Admin rolünü kaldıramazsınız.</span>
+            }
+        </div>
+
+        <div class="ap-form-actions">
+            <button type="submit" class="ap-btn ap-btn-primary">Kaydet</button>
+            <a class="ap-btn ap-btn-light" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</section>

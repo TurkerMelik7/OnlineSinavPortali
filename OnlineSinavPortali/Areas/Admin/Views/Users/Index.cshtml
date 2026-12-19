@@ -1,0 +1,101 @@
+@model UserIndexViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+    ViewData["Subtitle"] = "Öğrenci ve yönetici hesaplarını yönetin";
+    var hasFilter = !string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.Role) || !string.IsNullOrWhiteSpace(Model.Status);
+}
+
+<div class="ap-toolbar">
+    <p class="ap-toolbar-text">Toplam <strong>@Model.Pager.TotalCount</strong> kullanıcı</p>
+    <a class="ap-btn ap-btn-primary" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Kullanıcı</a>
+</div>
+
+<section class="ap-card">
+    <form method="get" class="ap-filter-bar">
+        <input type="search" name="q" value="@Model.Query" class="ap-input" placeholder="Ad, kullanıcı adı veya e-posta ara" aria-label="Kullanıcı ara" maxlength="100" />
+        <select name="role" class="ap-input" aria-label="Role göre filtrele">
+            <option value="">Tüm roller</option>
+            @foreach (var role in Model.AllRoles)
+            {
+                <option value="@role" selected="@(role == Model.Role)">@role</option>
+            }
+        </select>
+        <select name="status" class="ap-input" aria-label="Duruma göre filtrele">
+            <option value="">Tüm durumlar</option>
+            <option value="aktif" selected="@(Model.Status == "aktif")">Aktif</option>
+            <option value="pasif" selected="@(Model.Status == "pasif")">Pasif</option>
+        </select>
+        <button type="submit" class="ap-btn ap-btn-primary"><svg class="ap-icon"><use href="#i-search" /></svg>Ara</button>
+        @if (hasFilter)
+        {
+            <a class="ap-btn ap-btn-light" asp-action="Index">Temizle</a>
+        }
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-users" /></svg></span>
+            <h3>@(hasFilter ? "Aramanızla eşleşen kullanıcı yok" : "Henüz kullanıcı yok")</h3>
+            <p>@(hasFilter ? "Filtreleri değiştirip tekrar deneyin." : "İlk kullanıcıyı ekleyebilirsiniz.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Kullanıcı</th>
+                        <th>E-posta</th>
+                        <th>Roller</th>
+                        <th>Durum</th>
+                        <th>Kayıt Tarihi</th>
+                        <th class="text-center">Girdiği Sınav</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Items)
+                    {
+                        var toggleLabel = u.IsActive ? "Pasif yap" : "Aktif yap";
+                        <tr>
+                            <td class="ap-cell-title">
+                                <a class="ap-link-plain" asp-action="Details" asp-route-id="@u.Id">@u.FullName</a>
+                                <span class="ap-cell-sub">@u.UserName@(u.IsCurrentUser ? " · siz" : "")</span>
+                            </td>
+                            <td class="text-break">@u.Email</td>
+                            <td>
+                                <div class="ap-roles">
+                                    @foreach (var r in u.Roles)
+                                    {
+                                        <span class="ap-badge is-role">@r</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                @* data-status-badge: AJAX ile durum değişince admin.js bu rozeti günceller *@
+                                <span class="ap-badge @(u.IsActive ? "is-on" : "is-off")" data-status-badge>@(u.IsActive ? "Aktif" : "Pasif")</span>
+                            </td>
+                            <td class="text-nowrap text-muted">@u.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="text-center">@u.AttemptCount</td>
+                            <td>
+                                <div class="ap-actions">
+                                    <a class="ap-icon-btn" asp-action="Details" asp-route-id="@u.Id" title="Detay ve sonuçlar" aria-label="@u.FullName detayı"><svg class="ap-icon"><use href="#i-eye" /></svg></a>
+                                    <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post" data-ajax-toggle data-not-found="Kullanıcı bulunamadı; sayfayı yenileyin.">
+                                        <button type="submit" class="ap-icon-btn is-success" data-toggle-button title="@toggleLabel" aria-label="@u.FullName: @toggleLabel"><svg class="ap-icon"><use href="#i-power" /></svg></button>
+                                    </form>
+                                    <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@u.Id" title="Düzenle" aria-label="@u.FullName düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                                    <a class="ap-icon-btn" asp-action="ResetPassword" asp-route-id="@u.Id" title="Parola sıfırla" aria-label="@u.FullName parolasını sıfırla"><svg class="ap-icon"><use href="#i-key" /></svg></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>
+
+<p class="ap-hint mt-3">Kullanıcı silme yoktur: sınav geçmişi veri bütünlüğü için korunur. Hesabı kullanıma kapatmak için pasife alın; pasif kullanıcı giriş yapamaz ve açık oturumu en geç 1 dakikada kapanır.</p>

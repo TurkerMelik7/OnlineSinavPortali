@@ -62,6 +62,109 @@
     </div>
 </section>
 
+<section class="row g-3 mb-4" aria-label="Öğrenci ve sınav istatistikleri">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-blue); --c-soft: var(--ap-blue-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-users" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Toplam Öğrenci</div>
+                <div class="ap-stat-value" id="statStudents">@Model.StudentCount</div>
+                <div class="ap-stat-foot">Kayıtlı öğrenci hesabı</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-violet); --c-soft: var(--ap-violet-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-file" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Toplam Deneme</div>
+                <div class="ap-stat-value" id="statAttempts">@Model.AttemptCount</div>
+                <div class="ap-stat-foot">Başlatılan sınav girişi</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-amber); --c-soft: var(--ap-amber-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-clock" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Şu An Sınavda</div>
+                <div class="ap-stat-value" id="statInProgress">@Model.InProgressStudentCount</div>
+                <div class="ap-stat-foot">Teslim etmemiş öğrenci</div>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="ap-stat" style="--c: var(--ap-green); --c-soft: var(--ap-green-soft)">
+            <span class="ap-stat-icon"><svg class="ap-icon"><use href="#i-chart" /></svg></span>
+            <div class="ap-stat-body">
+                <div class="ap-stat-label">Ortalama Başarı</div>
+                <div class="ap-stat-value" id="statAverage">%@Model.AveragePercentage.ToString("0.#")</div>
+                <div class="ap-stat-foot">Teslim edilen sınavlarda</div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<div class="ap-two-col mb-4">
+    <section class="ap-card">
+        <div class="ap-card-head">
+            <h2>Son Teslim Edilen Sınavlar</h2>
+            <a class="ap-chip text-decoration-none" asp-controller="Results" asp-action="Index">Tümünü gör</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Öğrenci</th>
+                        <th>Sınav</th>
+                        <th class="text-center">Puan</th>
+                        <th>Sonuç</th>
+                        <th>Teslim</th>
+                    </tr>
+                </thead>
+                <tbody id="recentSubmissions">
+                    @foreach (var r in Model.RecentSubmissions)
+                    {
+                        <tr data-attempt-id="@r.AttemptId">
+                            <td class="ap-cell-title">@r.StudentName</td>
+                            <td>@r.ExamTitle</td>
+                            <td class="text-center text-nowrap">@r.Score / @r.TotalPoints (%@r.Percentage.ToString("0.#"))</td>
+                            <td><partial name="_VerdictBadge" model="r" /></td>
+                            <td class="text-nowrap text-muted">@(r.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div id="recentSubmissionsEmpty" class="ap-empty" @(Model.RecentSubmissions.Count > 0 ? "hidden" : null)>
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-inbox" /></svg></span>
+            <h3>Henüz teslim edilen sınav yok</h3>
+            <p>Öğrenciler sınav teslim ettikçe burada listelenecek.</p>
+        </div>
+    </section>
+
+    <section class="ap-card">
+        <div class="ap-card-head">
+            <h2>Son Kayıt Olan Öğrenciler</h2>
+            <a class="ap-chip text-decoration-none" asp-controller="Users" asp-action="Index" asp-route-role="Ogrenci">Tümü</a>
+        </div>
+        <ul class="ap-list" id="recentStudents">
+            @foreach (var st in Model.RecentStudents)
+            {
+                <li data-user-id="@st.Id">
+                    <span class="ap-cell-title"><a class="ap-link-plain" asp-controller="Users" asp-action="Details" asp-route-id="@st.Id">@st.FullName</a><span class="ap-cell-sub">@st.UserName</span></span>
+                    <span class="text-muted text-nowrap small">@st.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                </li>
+            }
+        </ul>
+        <div id="recentStudentsEmpty" class="ap-empty" @(Model.RecentStudents.Count > 0 ? "hidden" : null)>
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-users" /></svg></span>
+            <h3>Henüz öğrenci kaydı yok</h3>
+            <p>Öğrenciler kayıt oldukça burada görünecek.</p>
+        </div>
+    </section>
+</div>
+
 <section class="ap-card">
     <div class="ap-card-head">
         <h2>Son Eklenen Sınavlar</h2>

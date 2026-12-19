@@ -54,6 +54,26 @@
                     </a>
                 </nav>
 
+                <div class="ap-nav-title">Kullanıcılar</div>
+                <nav class="ap-nav" aria-label="Kullanıcılar">
+                    <a class="ap-link @(controller == "Users" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Users" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-users" /></svg><span>Kullanıcı Yönetimi</span>
+                    </a>
+                    <a class="ap-link @(controller == "Roles" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Roles" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-shield" /></svg><span>Rol Yönetimi</span>
+                    </a>
+                </nav>
+
+                <div class="ap-nav-title">Raporlar</div>
+                <nav class="ap-nav" aria-label="Raporlar">
+                    <a class="ap-link @(controller == "Results" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Results" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-chart" /></svg><span>Sınav Sonuçları</span>
+                    </a>
+                </nav>
+
                 <div class="ap-nav-title mt-auto">Oturum</div>
                 <nav class="ap-nav" aria-label="Oturum">
                     @* Çıkış: POST + antiforgery (form tag helper belirteci otomatik ekler) *@

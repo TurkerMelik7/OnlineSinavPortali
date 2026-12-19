@@ -72,7 +72,11 @@ document.addEventListener('submit', async function (e) {
         } else if (response.status === 400) {
             showToast('Güvenlik doğrulaması başarısız oldu. Sayfayı yenileyip tekrar deneyin.', 'danger');
         } else if (response.status === 404) {
-            showToast('Sınav bulunamadı. Silinmiş olabilir; sayfayı yenileyin.', 'danger');
+            showToast(form.dataset.notFound || 'Kayıt bulunamadı. Silinmiş olabilir; sayfayı yenileyin.', 'danger');
+        } else if (response.status === 409) {
+            // İş kuralı reddi (örn. kendini pasife alma): sunucunun Türkçe mesajı gösterilir.
+            var conflict = await response.json().catch(function () { return {}; });
+            showToast(conflict.message || 'Bu işlem yapılamaz.', 'danger');
         } else {
             showToast('İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.', 'danger');
         }

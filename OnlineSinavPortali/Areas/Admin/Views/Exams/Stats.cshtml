@@ -1,0 +1,94 @@
+@model ExamStatsViewModel
+@{
+    ViewData["Title"] = "Sınav İstatistikleri";
+    ViewData["Subtitle"] = Model.ExamTitle;
+    var s = Model.Stats;
+    var maxBucket = Math.Max(1, s.Distribution.Max(b => b.Count));
+}
+
+<div class="ap-toolbar">
+    <a class="ap-btn ap-btn-light" asp-action="Index"><svg class="ap-icon"><use href="#i-back" /></svg>Sınavlara dön</a>
+    <a class="ap-btn ap-btn-light" asp-controller="Results" asp-action="Index" asp-route-examId="@Model.ExamId"><svg class="ap-icon"><use href="#i-chart" /></svg>Bu sınavın sonuçları</a>
+</div>
+
+@if (Model.InProgressCount > 0)
+{
+    <div class="ap-note"><svg class="ap-icon"><use href="#i-clock" /></svg><div>@Model.InProgressCount öğrenci şu an bu sınavı çözüyor; istatistikler yalnızca <strong>teslim edilmiş</strong> denemeleri kapsar.</div></div>
+}
+
+@if (s.ParticipantCount == 0)
+{
+    <section class="ap-card">
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-chart" /></svg></span>
+            <h3>Henüz teslim edilmiş deneme yok</h3>
+            <p>Öğrenciler bu sınavı teslim ettikçe istatistikler burada görünecek.</p>
+        </div>
+    </section>
+    return;
+}
+
+<div class="ap-mini-stats">
+    <div class="ap-mini"><div class="ap-mini-value">@s.ParticipantCount</div><div class="ap-mini-label">Katılımcı</div></div>
+    <div class="ap-mini"><div class="ap-mini-value">%@s.AveragePercentage.ToString("0.#")</div><div class="ap-mini-label">Ortalama başarı</div></div>
+    <div class="ap-mini"><div class="ap-mini-value">%@s.HighestPercentage.ToString("0.#")</div><div class="ap-mini-label">En yüksek</div></div>
+    <div class="ap-mini"><div class="ap-mini-value">%@s.LowestPercentage.ToString("0.#")</div><div class="ap-mini-label">En düşük</div></div>
+    <div class="ap-mini"><div class="ap-mini-value">%@s.PassRate.ToString("0.#")</div><div class="ap-mini-label">Geçme oranı (not: %@Model.PassingScore)</div></div>
+</div>
+
+<section class="ap-card mb-4">
+    <div class="ap-card-head"><h2>Puan Dağılımı</h2><span class="ap-chip">Başarı yüzdesine göre</span></div>
+    <div class="ap-bars">
+        @foreach (var b in s.Distribution)
+        {
+            <div class="ap-bar-row">
+                <span class="ap-bar-label">%@b.Label</span>
+                <span class="ap-bar-track" role="img" aria-label="%@b.Label aralığında @b.Count öğrenci"><span class="ap-bar-fill" style="width:@((b.Count * 100d / maxBucket).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                <span class="ap-bar-value">@b.Count öğrenci · %@b.Percent.ToString("0.#")</span>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Soru Bazlı Analiz</h2>
+        <div class="ap-legend"><span><i class="is-correct"></i>Doğru</span><span><i class="is-wrong"></i>Yanlış</span><span><i class="is-empty"></i>Boş</span></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table ap-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Soru</th>
+                    <th>Dağılım</th>
+                    <th class="text-center">Doğru</th>
+                    <th class="text-center">Yanlış</th>
+                    <th class="text-center">Boş</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var q in s.Questions)
+                {
+                    <tr class="@(q.IsHardest ? "is-hardest" : "")">
+                        <td class="ap-cell-title">@q.Question.Number</td>
+                        <td>
+                            <div class="ap-q-text">@(q.Question.Text.Length > 140 ? q.Question.Text[..140] + "…" : q.Question.Text)</div>
+                            @if (q.IsHardest) { <span class="ap-badge is-fail mt-1">En çok yanlış yapılanlardan</span> }
+                        </td>
+                        <td>
+                            <div class="ap-stack" role="img" aria-label="Doğru %@q.CorrectPercent, yanlış %@q.WrongPercent, boş %@q.EmptyPercent">
+                                <span class="is-correct" style="width:@q.CorrectPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                                <span class="is-wrong" style="width:@q.WrongPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                                <span class="is-empty" style="width:@q.EmptyPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                            </div>
+                        </td>
+                        <td class="text-center text-nowrap">%@q.CorrectPercent.ToString("0.#")<span class="ap-cell-sub">@q.Correct kişi</span></td>
+                        <td class="text-center text-nowrap">%@q.WrongPercent.ToString("0.#")<span class="ap-cell-sub">@q.Wrong kişi</span></td>
+                        <td class="text-center text-nowrap">%@q.EmptyPercent.ToString("0.#")<span class="ap-cell-sub">@q.Empty kişi</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

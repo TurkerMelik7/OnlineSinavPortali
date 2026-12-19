@@ -41,7 +41,9 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddErrorDescriber<TurkishIdentityErrorDescriber>()
-    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>();
+    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>()
+    // Parola sıfırlama belirteci (yönetici parola sıfırlaması) için gerekli.
+    .AddDefaultTokenProviders();
 
 // Güvenlik damgası (parola/rol değişikliği, kullanıcının oturumunu kapatma) 1 dakikada bir doğrulanır.
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
@@ -128,6 +130,8 @@ builder.Services.AddSingleton<IExamScoringService, ExamScoringService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IExamEventNotifier, NullExamEventNotifier>(); // SignalR adımında değiştirilecek
 builder.Services.AddScoped<IExamAttemptService, ExamAttemptService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 
 // AutoMapper: lisans anahtarı yapılandırmadan ("AutoMapper:LicenseKey", user-secrets veya
 // AutoMapper__LicenseKey ortam değişkeni) okunur; anahtar yoksa uygulama yine çalışır.

@@ -41,6 +41,9 @@
                         <th class="text-center">Süre</th>
                         <th>Tarih Aralığı</th>
                         <th class="text-center">Geçme Notu</th>
+                        <th class="text-center">Giriş</th>
+                        <th class="text-center">Ort. Puan</th>
+                        <th class="text-center">Geçme Oranı</th>
                         <th>Durum</th>
                         <th class="text-end">İşlemler</th>
                     </tr>
@@ -73,12 +76,16 @@
                                 }
                             </td>
                             <td class="text-center text-nowrap">%@e.PassingScore</td>
+                            <td class="text-center">@e.AttemptCount</td>
+                            <td class="text-center text-nowrap">@(e.SubmittedCount > 0 ? $"%{e.AveragePercentage:0.#}" : "-")</td>
+                            <td class="text-center text-nowrap">@(e.SubmittedCount > 0 ? $"%{e.PassRate:0.#}" : "-")</td>
                             <td>
                                 @* data-status-badge: AJAX ile durum değişince JavaScript bu rozeti günceller *@
                                 <span class="ap-badge @(e.IsActive ? "is-on" : "is-off")" data-status-badge>@(e.IsActive ? "Aktif" : "Pasif")</span>
                             </td>
                             <td>
                                 <div class="ap-actions">
+                                    <a class="ap-icon-btn" asp-action="Stats" asp-route-id="@e.Id" title="İstatistikler" aria-label="@e.Title istatistikleri"><svg class="ap-icon"><use href="#i-chart" /></svg></a>
                                     <a class="ap-icon-btn" asp-controller="Questions" asp-action="Index" asp-route-examId="@e.Id" title="Soruları yönet" aria-label="@e.Title sorularını yönet"><svg class="ap-icon"><use href="#i-list" /></svg></a>
                                     @* data-ajax-toggle: admin.js bu formu fetch ile gönderir; JS kapalıysa form normal POST olur *@
                                     <form asp-action="ToggleActive" asp-route-id="@e.Id" asp-route-categoryId="@selectedCategoryId" method="post" data-ajax-toggle>

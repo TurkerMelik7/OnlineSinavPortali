@@ -1,0 +1,53 @@
+@model UserCreateViewModel
+@{
+    ViewData["Title"] = "Yeni Kullanıcı";
+    ViewData["Subtitle"] = "Yeni bir öğrenci veya yönetici hesabı oluşturun";
+}
+
+<section class="ap-card ap-form-card">
+    <form method="post" novalidate autocomplete="off">
+        <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+        <div class="ap-field">
+            <label asp-for="FullName" class="ap-label"></label>
+            <input asp-for="FullName" class="ap-input" maxlength="100" autofocus />
+            <span asp-validation-for="FullName"></span>
+        </div>
+        <div class="row">
+            <div class="col-md-6 ap-field">
+                <label asp-for="UserName" class="ap-label"></label>
+                <input asp-for="UserName" class="ap-input" maxlength="50" autocomplete="off" />
+                <span asp-validation-for="UserName"></span>
+            </div>
+            <div class="col-md-6 ap-field">
+                <label asp-for="Email" class="ap-label"></label>
+                <input asp-for="Email" type="email" class="ap-input" maxlength="256" autocomplete="off" />
+                <span asp-validation-for="Email"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 ap-field">
+                <label asp-for="Password" class="ap-label"></label>
+                <input asp-for="Password" class="ap-input" autocomplete="new-password" />
+                <span asp-validation-for="Password"></span>
+                <span class="ap-hint">En az 8 karakter; büyük harf, küçük harf ve rakam içermelidir.</span>
+            </div>
+            <div class="col-md-6 ap-field">
+                <label asp-for="ConfirmPassword" class="ap-label"></label>
+                <input asp-for="ConfirmPassword" class="ap-input" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword"></span>
+            </div>
+        </div>
+
+        <div class="ap-field">
+            <span class="ap-label">Roller</span>
+            <partial name="_RolePicker" model="(Model.AllRoles, Model.SelectedRoles, false)" />
+            <span asp-validation-for="SelectedRoles"></span>
+        </div>
+
+        <div class="ap-form-actions">
+            <button type="submit" class="ap-btn ap-btn-primary">Kullanıcıyı Oluştur</button>
+            <a class="ap-btn ap-btn-light" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</section>

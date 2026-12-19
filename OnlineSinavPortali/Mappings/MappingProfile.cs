@@ -1,7 +1,9 @@
 using AutoMapper;
+using OnlineSinavPortali.Areas.Admin.Models;
 using OnlineSinavPortali.Helpers;
 using OnlineSinavPortali.Models;
 using OnlineSinavPortali.Models.Public;
+using OnlineSinavPortali.Repositories;
 
 namespace OnlineSinavPortali.Mappings;
 
@@ -25,7 +27,11 @@ public class MappingProfile : Profile
             .ForMember(d => d.StartDate, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartDate)))
             .ForMember(d => d.EndDate, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.EndDate)))
             .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.CreatedAt)))
-            .ForMember(d => d.AttemptCount, o => o.Ignore()); // deneme sayısı denetleyicide doldurulur
+            // deneme sayısı ve istatistikler denetleyicide doldurulur
+            .ForMember(d => d.AttemptCount, o => o.Ignore())
+            .ForMember(d => d.SubmittedCount, o => o.Ignore())
+            .ForMember(d => d.AveragePercentage, o => o.Ignore())
+            .ForMember(d => d.PassRate, o => o.Ignore());
         CreateMap<ExamViewModel, Exam>()
             .ForMember(d => d.Description, o => o.MapFrom(s => Clean(s.Description)))
             // Form Türkiye saatiyle girilir → UTC saklanır
@@ -51,6 +57,7 @@ public class MappingProfile : Profile
             .ForMember(d => d.AttemptSubmitted, o => o.Ignore());
 
         MapExamTaking();
+        MapAdminManagement();
 
         // Üyelik
         CreateMap<AppUser, ProfileViewModel>()
@@ -126,6 +133,61 @@ public class MappingProfile : Profile
             .ForMember(d => d.IsSubmitted, o => o.MapFrom(s => s.SubmittedAt != null))
             .ForMember(d => d.RemainingSeconds, o => o.MapFrom(s => s.SubmittedAt != null ? 0 : RemainingSeconds(s.Deadline)));
     }
+
+    // ---------- Yönetim paneli: kullanıcılar, sonuçlar ----------
+
+    private void MapAdminManagement()
+    {
+        CreateMap<UserListRow, UserListItemViewModel>()
+            .ForMember(d => d.Id, o => o.MapFrom(s => s.User.Id))
+            .ForMember(d => d.FullName, o => o.MapFrom(s => s.User.FullName))
+            .ForMember(d => d.UserName, o => o.MapFrom(s => s.User.UserName))
+            .ForMember(d => d.Email, o => o.MapFrom(s => s.User.Email))
+            .ForMember(d => d.IsActive, o => o.MapFrom(s => s.User.IsActive))
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.User.CreatedAt)))
+            .ForMember(d => d.IsCurrentUser, o => o.Ignore()); // oturumdaki kullanıcı denetleyicide işaretlenir
+
+        CreateMap<AppUser, UserListItemViewModel>()
+            .ForMember(d => d.Roles, o => o.Ignore())
+            .ForMember(d => d.AttemptCount, o => o.Ignore())
+            .ForMember(d => d.IsCurrentUser, o => o.Ignore())
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.CreatedAt)));
+
+        CreateMap<RoleRow, RoleListItemViewModel>()
+            .ForMember(d => d.IsSystem, o => o.MapFrom(s => Data.AppRoles.All.Contains(s.Name)));
+
+        CreateMap<AppUser, RecentStudentViewModel>()
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.CreatedAt)));
+
+        CreateMap<ExamAttempt, AdminResultItemViewModel>()
+            .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.StudentName, o => o.MapFrom(s => s.User!.FullName))
+            .ForMember(d => d.UserName, o => o.MapFrom(s => s.User!.UserName))
+            .ForMember(d => d.ExamTitle, o => o.MapFrom(s => s.Exam!.Title))
+            .ForMember(d => d.CategoryName, o => o.MapFrom(s => s.Exam!.Category != null ? s.Exam.Category.Name : null))
+            .ForMember(d => d.StartedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartedAt)))
+            .ForMember(d => d.SubmittedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.SubmittedAt)))
+            .ForMember(d => d.Status, o => o.MapFrom(s => AttemptStatusOf(s)));
+
+        CreateMap<ExamAttempt, AdminAttemptDetailViewModel>()
+            .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.StudentId, o => o.MapFrom(s => s.UserId))
+            .ForMember(d => d.StudentName, o => o.MapFrom(s => s.User!.FullName))
+            .ForMember(d => d.UserName, o => o.MapFrom(s => s.User!.UserName))
+            .ForMember(d => d.Email, o => o.MapFrom(s => s.User!.Email))
+            .ForMember(d => d.ExamTitle, o => o.MapFrom(s => s.Exam!.Title))
+            .ForMember(d => d.CategoryName, o => o.MapFrom(s => s.Exam!.Category != null ? s.Exam.Category.Name : null))
+            .ForMember(d => d.PassingScore, o => o.MapFrom(s => s.Exam!.PassingScore))
+            .ForMember(d => d.StartedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartedAt)))
+            .ForMember(d => d.SubmittedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.SubmittedAt)))
+            .ForMember(d => d.Status, o => o.MapFrom(s => AttemptStatusOf(s)))
+            .ForMember(d => d.Questions, o => o.MapFrom(s => BuildResultQuestions(s)));
+    }
+
+    private static AdminAttemptStatus AttemptStatusOf(ExamAttempt a) =>
+        a.SubmittedAt is null ? AdminAttemptStatus.InProgress
+        : a.IsAutoSubmitted ? AdminAttemptStatus.AutoSubmitted
+        : AdminAttemptStatus.Submitted;
 
     private static string Letter(int index) => ((char)('A' + index)).ToString();
 

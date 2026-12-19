@@ -1,0 +1,17 @@
+@model RoleFormViewModel
+
+<form method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
+
+    <div class="ap-field">
+        <label asp-for="Name" class="ap-label"></label>
+        <input asp-for="Name" class="ap-input" maxlength="50" required autofocus />
+        <span asp-validation-for="Name"></span>
+        <span class="ap-hint">2–50 karakter; harf, rakam, boşluk, “-” ve “_” kullanılabilir. Rol adları benzersiz olmalıdır.</span>
+    </div>
+
+    <div class="ap-form-actions">
+        <button type="submit" class="ap-btn ap-btn-primary">Kaydet</button>
+        <a class="ap-btn ap-btn-light" asp-action="Index">Vazgeç</a>
+    </div>
+</form>

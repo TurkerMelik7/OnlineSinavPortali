@@ -1,0 +1,13 @@
+@model AdminResultItemViewModel
+@if (!Model.IsSubmitted)
+{
+    <span class="text-muted">-</span>
+}
+else if (Model.IsPassed)
+{
+    <span class="ap-badge is-pass">Geçti</span>
+}
+else
+{
+    <span class="ap-badge is-fail">Kaldı</span>
+}

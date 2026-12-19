@@ -1,0 +1,68 @@
+@model AdminAttemptDetailViewModel
+@using OnlineSinavPortali.Models.Public
+@{
+    ViewData["Title"] = "Deneme Detayı";
+    ViewData["Subtitle"] = $"{Model.StudentName} · {Model.ExamTitle}";
+    var duration = Model.Duration;
+}
+
+<div class="ap-toolbar">
+    <a class="ap-btn ap-btn-light" asp-action="Index"><svg class="ap-icon"><use href="#i-back" /></svg>Sonuçlara dön</a>
+    <a class="ap-btn ap-btn-light" asp-controller="Users" asp-action="Details" asp-route-id="@Model.StudentId"><svg class="ap-icon"><use href="#i-users" /></svg>Öğrenci</a>
+</div>
+
+@if (Model.Status == AdminAttemptStatus.InProgress)
+{
+    <div class="ap-note"><svg class="ap-icon"><use href="#i-clock" /></svg><div>Bu deneme henüz teslim edilmedi; puan teslimde hesaplanır. Aşağıda şu ana kadar verilen cevaplar görünüyor.</div></div>
+}
+
+<section class="ap-card mb-4">
+    <dl class="ap-kv">
+        <div><dt>Öğrenci</dt><dd>@Model.StudentName<span class="ap-cell-sub">@Model.UserName · @Model.Email</span></dd></div>
+        <div><dt>Sınav</dt><dd>@Model.ExamTitle<span class="ap-cell-sub">@(Model.CategoryName ?? "-")</span></dd></div>
+        <div><dt>Puan</dt><dd>@(Model.IsSubmitted ? $"{Model.Score} / {Model.TotalPoints} (%{Model.Percentage:0.#})" : "-")</dd></div>
+        <div><dt>Sonuç</dt><dd>
+            @if (!Model.IsSubmitted) { <span class="text-muted">-</span> }
+            else if (Model.IsPassed) { <span class="ap-badge is-pass">Geçti</span> }
+            else { <span class="ap-badge is-fail">Kaldı</span> }
+            <span class="ap-cell-sub">Geçme notu %@Model.PassingScore</span>
+        </dd></div>
+        <div><dt>Doğru / Yanlış / Boş</dt><dd>@Model.CorrectCount / @Model.WrongCount / @Model.EmptyCount</dd></div>
+        <div><dt>Başlama</dt><dd>@Model.StartedAt.ToString("dd.MM.yyyy HH:mm:ss")</dd></div>
+        <div><dt>Teslim</dt><dd>@(Model.SubmittedAt?.ToString("dd.MM.yyyy HH:mm:ss") ?? "-")@if (duration.HasValue) { <span class="ap-cell-sub">Süre: @((int)duration.Value.TotalMinutes) dk @duration.Value.Seconds sn</span> }</dd></div>
+        <div><dt>Durum</dt><dd><partial name="_StatusBadge" model="Model.Status" /></dd></div>
+    </dl>
+</section>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Soru Soru Cevaplar</h2>
+        <div class="ap-legend"><span><i class="is-correct"></i>Doğru cevap</span><span><i class="is-wrong"></i>Öğrencinin yanlış seçimi</span></div>
+    </div>
+
+    @foreach (var q in Model.Questions)
+    {
+        var stateClass = q.State switch { AnswerState.Correct => "is-correct", AnswerState.Wrong => "is-wrong", _ => "is-empty" };
+        var stateText = q.State switch { AnswerState.Correct => "Doğru", AnswerState.Wrong => "Yanlış", _ => "Boş bırakıldı" };
+        <article class="ap-review-q @stateClass">
+            <div class="ap-review-head">
+                <span class="ap-review-no">@q.Number</span>
+                <div class="ap-review-text">@q.Text</div>
+                <span class="ap-badge is-plain @(q.State == AnswerState.Correct ? "is-pass" : q.State == AnswerState.Wrong ? "is-fail" : "is-warn")">@stateText · @q.Points puan</span>
+            </div>
+            <ul class="ap-review-opts">
+                @foreach (var o in q.Options)
+                {
+                    var optClass = o.IsCorrect ? "is-correct" : o.IsSelected ? "is-wrong" : "";
+                    <li class="@optClass">
+                        <span class="ap-review-letter">@o.Letter</span>
+                        <span>@o.Text</span>
+                        @if (o.IsSelected && o.IsCorrect) { <span class="ap-review-tag">Seçilen · Doğru</span> }
+                        else if (o.IsSelected) { <span class="ap-review-tag">Seçilen</span> }
+                        else if (o.IsCorrect) { <span class="ap-review-tag">Doğru cevap</span> }
+                    </li>
+                }
+            </ul>
+        </article>
+    }
+</section>

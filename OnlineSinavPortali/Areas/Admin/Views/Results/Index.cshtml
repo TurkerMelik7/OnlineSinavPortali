@@ -1,0 +1,82 @@
+@model ResultsIndexViewModel
+@{
+    ViewData["Title"] = "Sınav Sonuçları";
+    ViewData["Subtitle"] = "Tüm denemeler: devam eden ve teslim edilenler";
+    var hasFilter = Model.ExamId.HasValue || !string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.Status);
+}
+
+<div class="ap-toolbar">
+    <p class="ap-toolbar-text">Toplam <strong>@Model.Pager.TotalCount</strong> deneme</p>
+    <a class="ap-btn ap-btn-light" asp-action="Export" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+       title="Seçili filtrelerle eşleşen tüm sonuçları indirir"><svg class="ap-icon"><use href="#i-download" /></svg>CSV İndir</a>
+</div>
+
+<section class="ap-card">
+    <form method="get" class="ap-filter-bar">
+        <select name="examId" class="ap-input" aria-label="Sınava göre filtrele">
+            <option value="">Tüm sınavlar</option>
+            @foreach (var exam in Model.Exams)
+            {
+                <option value="@exam.Id" selected="@(exam.Id == Model.ExamId)">@exam.Title</option>
+            }
+        </select>
+        <input type="search" name="q" value="@Model.Query" class="ap-input" placeholder="Öğrenci ara (ad, kullanıcı adı, e-posta)" aria-label="Öğrenci ara" maxlength="100" />
+        <select name="status" class="ap-input" aria-label="Duruma göre filtrele">
+            <option value="">Tüm durumlar</option>
+            <option value="devam" selected="@(Model.Status == "devam")">Devam ediyor</option>
+            <option value="teslim" selected="@(Model.Status == "teslim")">Teslim edildi</option>
+            <option value="otomatik" selected="@(Model.Status == "otomatik")">Süre doldu (otomatik)</option>
+        </select>
+        <button type="submit" class="ap-btn ap-btn-primary"><svg class="ap-icon"><use href="#i-search" /></svg>Filtrele</button>
+        @if (hasFilter)
+        {
+            <a class="ap-btn ap-btn-light" asp-action="Index">Temizle</a>
+        }
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="ap-empty">
+            <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-chart" /></svg></span>
+            <h3>@(hasFilter ? "Filtrelerle eşleşen sonuç yok" : "Henüz sınava giren olmadı")</h3>
+            <p>@(hasFilter ? "Filtreleri değiştirip tekrar deneyin." : "Öğrenciler sınava girdikçe sonuçlar burada listelenir.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table ap-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Öğrenci</th>
+                        <th>Sınav</th>
+                        <th class="text-center">Puan</th>
+                        <th class="text-center">Yüzde</th>
+                        <th>Sonuç</th>
+                        <th>Başlama</th>
+                        <th>Teslim</th>
+                        <th>Durum</th>
+                        <th class="text-end">Detay</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td class="ap-cell-title"><a class="ap-link-plain" asp-controller="Users" asp-action="Details" asp-route-id="@r.UserId">@r.StudentName</a><span class="ap-cell-sub">@r.UserName</span></td>
+                            <td>@r.ExamTitle<span class="ap-cell-sub">@(r.CategoryName ?? "-")</span></td>
+                            <td class="text-center text-nowrap">@(r.IsSubmitted ? $"{r.Score} / {r.TotalPoints}" : "-")</td>
+                            <td class="text-center text-nowrap">@(r.IsSubmitted ? $"%{r.Percentage:0.#}" : "-")</td>
+                            <td><partial name="_VerdictBadge" model="r" /></td>
+                            <td class="text-nowrap text-muted">@r.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="text-nowrap text-muted">@(r.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                            <td><partial name="_StatusBadge" model="r.Status" /></td>
+                            <td><div class="ap-actions"><a class="ap-icon-btn" asp-action="Details" asp-route-id="@r.AttemptId" title="Cevapları incele" aria-label="@r.StudentName @r.ExamTitle sonucunu incele"><svg class="ap-icon"><use href="#i-eye" /></svg></a></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

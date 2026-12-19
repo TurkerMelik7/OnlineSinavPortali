@@ -1,0 +1,47 @@
+@model PagerViewModel
+@* Sayfalama çubuğu: mevcut sorgu dizesini (arama/filtre) koruyarak yalnızca "page" değerini değiştirir. *@
+@{
+    string PageUrl(int page)
+    {
+        var query = Context.Request.Query
+            .Where(kv => !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(kv => kv.Value.Select(v => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v ?? string.Empty)}"))
+            .Append($"page={page}");
+        return Context.Request.Path + "?" + string.Join("&", query);
+    }
+
+    var first = Math.Max(1, Model.Page - 2);
+    var last = Math.Min(Model.TotalPages, Model.Page + 2);
+    var from = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var to = Math.Min(Model.TotalCount, Model.Page * Model.PageSize);
+}
+
+<div class="ap-pager">
+    <span>@Model.TotalCount kayıttan @from–@to arası gösteriliyor</span>
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="ap-pager-links" aria-label="Sayfalar">
+            @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)" aria-label="Önceki sayfa">‹</a> }
+            else { <span class="is-disabled" aria-hidden="true">‹</span> }
+
+            @if (first > 1)
+            {
+                <a href="@PageUrl(1)">1</a>
+                @if (first > 2) { <span class="is-disabled">…</span> }
+            }
+            @for (var p = first; p <= last; p++)
+            {
+                if (p == Model.Page) { <span class="is-current" aria-current="page">@p</span> }
+                else { <a href="@PageUrl(p)">@p</a> }
+            }
+            @if (last < Model.TotalPages)
+            {
+                @if (last < Model.TotalPages - 1) { <span class="is-disabled">…</span> }
+                <a href="@PageUrl(Model.TotalPages)">@Model.TotalPages</a>
+            }
+
+            @if (Model.Page < Model.TotalPages) { <a href="@PageUrl(Model.Page + 1)" aria-label="Sonraki sayfa">›</a> }
+            else { <span class="is-disabled" aria-hidden="true">›</span> }
+        </nav>
+    }
+</div>
