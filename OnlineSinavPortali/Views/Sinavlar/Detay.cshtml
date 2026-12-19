@@ -84,7 +84,15 @@
                         <div class="sp-note"><svg class="sp-icon"><use href="#s-info" /></svg>Sınava yalnızca öğrenci hesapları girebilir.</div>
                         break;
                     case ExamDetailAction.AlreadyEntered:
-                        <button type="button" class="btn sp-btn-primary w-100" disabled>Bu sınava daha önce girdiniz</button>
+                        <div class="sp-note mb-2"><svg class="sp-icon"><use href="#s-info" /></svg>Bu sınava daha önce girdiniz.</div>
+                        @if (Model.AttemptSubmitted)
+                        {
+                            <a class="btn sp-btn-primary w-100" asp-controller="Sinav" asp-action="Sonuc" asp-route-attemptId="@Model.AttemptId">Sonucu Gör</a>
+                        }
+                        else
+                        {
+                            <a class="btn sp-btn-primary w-100" asp-controller="Sinav" asp-action="Coz" asp-route-attemptId="@Model.AttemptId">Sınava Devam Et</a>
+                        }
                         break;
                     case ExamDetailAction.NotYetOpen:
                         <button type="button" class="btn sp-btn-primary w-100" disabled>

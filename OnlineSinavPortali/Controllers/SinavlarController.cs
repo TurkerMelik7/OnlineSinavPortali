@@ -49,6 +49,16 @@ public class SinavlarController : Controller
         if (exam is null) return NotFoundPage();
 
         var model = _mapper.Map<ExamDetailViewModel>(exam);
+
+        // Öğrencinin bu sınavdaki denemesi (varsa): "Sonucu Gör" / "Devam Et" bağlantısı için.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null && User.IsInRole(AppRoles.Ogrenci))
+        {
+            var attempt = await _attempts.GetByUserAndExamAsync(userId, id);
+            model.AttemptId = attempt?.Id;
+            model.AttemptSubmitted = attempt?.SubmittedAt is not null || (attempt is not null && attempt.Deadline <= DateTime.UtcNow);
+        }
+
         model.Action = await DecideActionAsync(model);
         return View(model);
     }
@@ -67,8 +77,7 @@ public class SinavlarController : Controller
             };
         }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId is not null && await _attempts.CountAsync(a => a.UserId == userId && a.ExamId == exam.Id) > 0)
+        if (exam.AttemptId is not null)
             return ExamDetailAction.AlreadyEntered;
 
         if (exam.Status == ExamStatus.Upcoming) return ExamDetailAction.NotYetOpen;

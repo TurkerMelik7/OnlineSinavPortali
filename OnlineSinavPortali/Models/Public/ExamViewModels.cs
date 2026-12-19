@@ -33,6 +33,10 @@ public enum ExamDetailAction
 public class ExamDetailViewModel : ExamCardViewModel
 {
     public ExamDetailAction Action { get; set; }
+
+    /// <summary>Öğrencinin bu sınavdaki denemesi (varsa): "Sonucu Gör" / "Devam Et" bağlantıları için.</summary>
+    public int? AttemptId { get; set; }
+    public bool AttemptSubmitted { get; set; }
 }
 
 public class ExamListViewModel

@@ -1,0 +1,119 @@
+@model ExamSolveViewModel
+@{
+    Layout = "_ExamLayout";
+    ViewData["Title"] = Model.ExamTitle;
+}
+
+@* Antiforgery belirteci (exam.js okur) ve teslim formu *@
+<form id="submitForm" asp-controller="Sinav" asp-action="Teslim" asp-route-attemptId="@Model.AttemptId" method="post"></form>
+
+<div id="examRoot"
+     data-attempt-id="@Model.AttemptId"
+     data-remaining="@Model.RemainingSeconds"
+     data-save-url="@Url.Action("CevapKaydet", "Sinav")"
+     data-total="@Model.TotalQuestions">
+
+    <header class="sp-exam-bar">
+        <div class="container-xl sp-exam-bar-inner">
+            <div class="sp-exam-bar-title">
+                <span class="sp-logo"><svg class="sp-icon"><use href="#s-cap" /></svg></span>
+                <span class="text-truncate">@Model.ExamTitle</span>
+            </div>
+            <div class="sp-exam-bar-stats">
+                <div class="sp-counter" aria-live="polite"><span id="answeredCount">@Model.AnsweredCount</span> / @Model.TotalQuestions<small> cevaplandı</small></div>
+                <div class="sp-timer" id="timer" role="timer" aria-label="Kalan süre"><svg class="sp-icon"><use href="#s-clock" /></svg><span id="timerText">--:--</span></div>
+            </div>
+            <div class="sp-exam-bar-actions">
+                <button type="button" class="btn sp-btn-ghost d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#questionNav" aria-controls="questionNav">Sorular</button>
+                <button type="button" class="btn sp-btn-primary" id="finishButton">Sınavı Bitir</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-xl sp-exam-layout">
+        <div class="row g-4">
+            <div class="col-12 col-lg-9">
+                <div id="saveBanner" class="alert alert-warning sp-alert d-none" role="alert"></div>
+
+                @foreach (var q in Model.Questions)
+                {
+                    <article class="sp-question" id="q-@q.QuestionId" data-question-id="@q.QuestionId" data-number="@q.Number">
+                        <div class="sp-question-head">
+                            <span class="sp-question-no">@q.Number</span>
+                            <div class="sp-question-text">@q.Text</div>
+                            <span class="sp-chip text-nowrap">@q.Points puan</span>
+                        </div>
+
+                        <div class="sp-options" role="radiogroup" aria-label="@q.Number. soru seçenekleri">
+                            @foreach (var o in q.Options)
+                            {
+                                <label class="sp-option">
+                                    <input type="radio" name="q_@q.QuestionId" value="@o.OptionId" checked="@(q.SelectedOptionId == o.OptionId)" />
+                                    <span class="sp-option-letter">@o.Letter</span>
+                                    <span class="sp-option-text">@o.Text</span>
+                                </label>
+                            }
+                        </div>
+
+                        <div class="sp-question-foot">
+                            <button type="button" class="sp-link-btn" data-clear>Seçimi temizle</button>
+                            <span class="sp-save-state" data-save-state aria-live="polite"></span>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <div class="col-lg-3">
+                <aside class="offcanvas-lg offcanvas-end sp-qnav" tabindex="-1" id="questionNav" aria-label="Soru gezinme paneli">
+                    <div class="offcanvas-header d-lg-none">
+                        <h2 class="offcanvas-title h5">Sorular</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#questionNav" aria-label="Kapat"></button>
+                    </div>
+                    <div class="offcanvas-body sp-qnav-body">
+                        <h2 class="sp-qnav-title d-none d-lg-block">Sorular</h2>
+                        <div class="sp-qnav-grid">
+                            @foreach (var q in Model.Questions)
+                            {
+                                <a href="#q-@q.QuestionId" class="sp-qnav-btn @(q.SelectedOptionId.HasValue ? "is-answered" : "")" data-nav-for="@q.QuestionId" aria-label="@q.Number. soru">@q.Number</a>
+                            }
+                        </div>
+                        <div class="sp-qnav-legend">
+                            <span><i class="is-answered"></i>Cevaplandı</span>
+                            <span><i></i>Boş</span>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bitirme onayı -->
+<div class="modal fade" id="finishModal" tabindex="-1" aria-labelledby="finishModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content sp-modal">
+            <div class="modal-body text-center">
+                <span class="sp-empty-icon"><svg class="sp-icon"><use href="#s-help" /></svg></span>
+                <h2 class="h4" id="finishModalTitle">Sınavı bitirmek istiyor musunuz?</h2>
+                <p class="mb-1" id="finishModalText"></p>
+                <p class="text-muted small mb-0">Teslim ettikten sonra cevaplarınızı değiştiremezsiniz.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Sınava Dön</button>
+                <button type="button" class="btn sp-btn-primary" id="confirmFinish">Evet, Teslim Et</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Süre doldu -->
+<div class="sp-overlay d-none" id="timeUpOverlay" role="alertdialog" aria-live="assertive">
+    <div class="sp-overlay-box">
+        <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+        <h2 class="h5">Süre doldu, sınavınız teslim ediliyor…</h2>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/exam.js" asp-append-version="true"></script>
+}

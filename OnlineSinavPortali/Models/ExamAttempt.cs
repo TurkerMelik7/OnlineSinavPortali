@@ -33,5 +33,11 @@ public class ExamAttempt
     /// <summary>Soru karıştırma açıksa öğrenciye gösterilen sıra: virgülle ayrılmış soru Id'leri (örn. "12,9,15"). Yenilemede sıra değişmesin diye saklanır.</summary>
     public string? QuestionOrder { get; set; }
 
+    /// <summary>
+    /// Süre dolduğu için otomatik teslim edildi mi? Teslim zamanı süre sınırını aşamaz (süre dolunca Deadline'a eşitlenir),
+    /// bu yüzden SubmittedAt >= Deadline ise deneme süre dolarak kapanmıştır. Veritabanında saklanmaz.
+    /// </summary>
+    public bool IsAutoSubmitted => SubmittedAt.HasValue && SubmittedAt.Value >= Deadline;
+
     public ICollection<AttemptAnswer> Answers { get; set; } = new List<AttemptAnswer>();
 }

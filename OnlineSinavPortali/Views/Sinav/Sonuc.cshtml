@@ -1,0 +1,103 @@
+@model ExamResultViewModel
+@{
+    ViewData["Title"] = "Sınav Sonucu";
+    var verdictClass = Model.IsPassed ? "is-passed" : "is-failed";
+    var pct = Model.Percentage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var duration = Model.Duration.TotalHours >= 1
+        ? $"{(int)Model.Duration.TotalHours} sa {Model.Duration.Minutes} dk {Model.Duration.Seconds} sn"
+        : $"{Model.Duration.Minutes} dk {Model.Duration.Seconds} sn";
+}
+
+<section class="sp-page-head">
+    <div class="container">
+        <nav aria-label="Konum" class="sp-crumbs">
+            <a asp-controller="Sinavlarim" asp-action="Index">Sınavlarım</a><span>/</span><span>@Model.ExamTitle</span>
+        </nav>
+        <h1>@Model.ExamTitle</h1>
+        <p>Sınav sonucunuz</p>
+    </div>
+</section>
+
+<section class="container sp-section pt-4">
+    @if (Model.IsAutoSubmitted)
+    {
+        <div class="alert alert-warning sp-alert" role="status">
+            <svg class="sp-icon"><use href="#s-clock" /></svg>
+            <div>Süre doldu, sınavınız otomatik olarak teslim edildi.</div>
+        </div>
+    }
+
+    <div class="sp-panel">
+        <div class="sp-score">
+            <div class="sp-score-ring @verdictClass" style="--pct:@pct" role="img" aria-label="Yüzde @pct">
+                <div class="sp-score-inner"><strong>%@pct</strong><span>başarı</span></div>
+            </div>
+            <div>
+                <span class="sp-verdict @verdictClass">@(Model.IsPassed ? "Geçti" : "Kaldı")</span>
+                <h2 class="mt-2 mb-1">@Model.Score / @Model.TotalPoints puan</h2>
+                <p class="text-muted mb-0">Geçme notu: %@Model.PassingScore</p>
+            </div>
+            <div class="ms-lg-auto sp-no-print d-flex flex-wrap gap-2">
+                <button type="button" class="btn sp-btn-primary" onclick="window.print()">Yazdır / PDF olarak kaydet</button>
+                <a class="btn btn-outline-secondary" asp-controller="Sinavlarim" asp-action="Index">Sınavlarım</a>
+            </div>
+        </div>
+
+        <div class="sp-result-stats">
+            <div class="sp-result-stat is-correct"><strong>@Model.CorrectCount</strong>Doğru</div>
+            <div class="sp-result-stat is-wrong"><strong>@Model.WrongCount</strong>Yanlış</div>
+            <div class="sp-result-stat is-empty"><strong>@Model.EmptyCount</strong>Boş</div>
+        </div>
+
+        <dl class="sp-info mt-4 mb-0">
+            <div><dt><svg class="sp-icon"><use href="#s-calendar" /></svg>Başlama</dt><dd>@Model.StartedAt.ToString("dd.MM.yyyy HH:mm:ss")</dd></div>
+            <div><dt><svg class="sp-icon"><use href="#s-calendar" /></svg>Teslim</dt><dd>@Model.SubmittedAt.ToString("dd.MM.yyyy HH:mm:ss")</dd></div>
+            <div><dt><svg class="sp-icon"><use href="#s-clock" /></svg>Geçen süre</dt><dd>@duration</dd></div>
+        </dl>
+    </div>
+
+    <h2 class="sp-section-title mt-4 mb-3">Soru soru inceleme</h2>
+
+    @foreach (var q in Model.Questions)
+    {
+        var css = q.State switch { AnswerState.Correct => "is-correct", AnswerState.Wrong => "is-wrong", _ => "is-empty" };
+        var label = q.State switch { AnswerState.Correct => "Doğru", AnswerState.Wrong => "Yanlış", _ => "Boş bırakıldı" };
+
+        <article class="sp-review @css">
+            <div class="sp-question-head mb-0">
+                <span class="sp-question-no">@q.Number</span>
+                <div class="sp-question-text">@q.Text</div>
+                <span class="sp-review-state">@label</span>
+                <span class="sp-chip text-nowrap">@q.Points puan</span>
+            </div>
+
+            <ul class="sp-review-opts">
+                @foreach (var o in q.Options)
+                {
+                    var optionClass = o.IsCorrect ? "is-correct" : (o.IsSelected ? "is-wrong" : "");
+                    <li class="@optionClass">
+                        <span class="letter">@o.Letter</span>
+                        <span>@o.Text</span>
+                        @if (o.IsCorrect && o.IsSelected)
+                        {
+                            <span class="tag text-success">Cevabınız · Doğru</span>
+                        }
+                        else if (o.IsCorrect)
+                        {
+                            <span class="tag text-success">Doğru cevap</span>
+                        }
+                        else if (o.IsSelected)
+                        {
+                            <span class="tag text-danger">Cevabınız</span>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (q.State == AnswerState.Empty)
+            {
+                <p class="sp-review-note">Bu soruyu boş bıraktınız.</p>
+            }
+        </article>
+    }
+</section>

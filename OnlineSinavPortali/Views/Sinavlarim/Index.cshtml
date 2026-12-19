@@ -1,0 +1,91 @@
+@model MyExamsViewModel
+@{
+    ViewData["Title"] = "Sınavlarım";
+}
+
+<section class="sp-page-head">
+    <div class="container">
+        <h1>Sınavlarım</h1>
+        <p>Girdiğiniz sınavlar, sonuçlarınız ve devam eden sınavlarınız.</p>
+    </div>
+</section>
+
+<section class="container sp-section pt-4">
+    <div class="sp-summary">
+        <div class="sp-stat">
+            <span class="sp-stat-icon is-blue"><svg class="sp-icon"><use href="#s-file" /></svg></span>
+            <div><div class="sp-stat-value">@Model.ExamCount</div><div class="sp-stat-label">Girilen sınav</div></div>
+        </div>
+        <div class="sp-stat">
+            <span class="sp-stat-icon is-violet"><svg class="sp-icon"><use href="#s-target" /></svg></span>
+            <div><div class="sp-stat-value">%@Model.AveragePercentage.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)</div><div class="sp-stat-label">Ortalama başarı</div></div>
+        </div>
+        <div class="sp-stat">
+            <span class="sp-stat-icon is-green"><svg class="sp-icon"><use href="#s-check" /></svg></span>
+            <div><div class="sp-stat-value">@Model.PassedCount</div><div class="sp-stat-label">Geçilen sınav</div></div>
+        </div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sp-empty">
+            <span class="sp-empty-icon"><svg class="sp-icon"><use href="#s-inbox" /></svg></span>
+            <h3>Henüz bir sınava girmediniz</h3>
+            <p>Sınavlar sayfasından size uygun bir sınav seçip başlayabilirsiniz.</p>
+            <a class="btn sp-btn-primary mt-2" asp-controller="Sinavlar" asp-action="Index">Sınavlara Göz At</a>
+        </div>
+    }
+    else
+    {
+        <div class="sp-table-wrap">
+            <div class="table-responsive">
+                <table class="table sp-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sınav</th>
+                            <th>Kategori</th>
+                            <th>Tarih</th>
+                            <th class="text-center">Puan</th>
+                            <th class="text-center">Yüzde</th>
+                            <th>Sonuç</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.ExamTitle</td>
+                                <td><span class="sp-chip">@(item.CategoryName ?? "Genel")</span></td>
+                                <td class="text-nowrap">@item.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                @if (item.IsSubmitted)
+                                {
+                                    <td class="text-center text-nowrap">@item.Score / @item.TotalPoints</td>
+                                    <td class="text-center">%@item.Percentage.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                    <td><span class="sp-badge @(item.IsPassed ? "is-open" : "is-failed-badge")">@(item.IsPassed ? "Geçti" : "Kaldı")</span></td>
+                                    <td>
+                                        Tamamlandı
+                                        @if (item.IsAutoSubmitted)
+                                        {
+                                            <span class="d-block small text-muted">Süre dolduğu için otomatik teslim edildi</span>
+                                        }
+                                    </td>
+                                    <td class="text-end"><a class="btn btn-sm sp-btn-primary" asp-controller="Sinav" asp-action="Sonuc" asp-route-attemptId="@item.AttemptId">Sonucu Gör</a></td>
+                                }
+                                else
+                                {
+                                    <td class="text-center text-muted">–</td>
+                                    <td class="text-center text-muted">–</td>
+                                    <td class="text-muted">–</td>
+                                    <td class="text-nowrap">Devam ediyor<span class="d-block small text-muted">Kalan: @(item.RemainingSeconds / 60) dk @(item.RemainingSeconds % 60) sn</span></td>
+                                    <td class="text-end"><a class="btn btn-sm sp-btn-primary" asp-controller="Sinav" asp-action="Coz" asp-route-attemptId="@item.AttemptId">Devam Et</a></td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

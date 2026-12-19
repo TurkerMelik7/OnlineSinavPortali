@@ -41,6 +41,14 @@
                                 <svg class="sp-icon"><use href="#s-file" /></svg>Sınavlar
                             </a>
                         </li>
+                        @if (User.IsInRole("Ogrenci"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link sp-link @(controller == "Sinavlarim" ? "active" : "")" asp-controller="Sinavlarim" asp-action="Index">
+                                    <svg class="sp-icon"><use href="#s-check" /></svg>Sınavlarım
+                                </a>
+                            </li>
+                        }
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">

@@ -221,3 +221,142 @@ form .sp-alert { margin-top: 0; margin-bottom: 1rem; }
     .sp-btn-primary, .sp-exam-card { transition: none; }
     .sp-btn-primary:hover, .sp-exam-card:hover { transform: none; }
 }
+
+/* ==========================================================
+   Sınav çözme sayfası
+   ========================================================== */
+.sp-exam-bar { position: sticky; top: 0; z-index: 1030; background: var(--sp-navy-900); color: #fff; box-shadow: 0 2px 14px rgba(8, 26, 58, .3); }
+.sp-exam-bar-inner { display: flex; align-items: center; gap: 1rem; padding-top: .7rem; padding-bottom: .7rem; }
+.sp-exam-bar-title { display: flex; align-items: center; gap: .65rem; min-width: 0; flex: 1 1 auto; font-weight: 700; }
+.sp-exam-bar-stats { display: flex; align-items: center; gap: .8rem; flex: none; }
+.sp-exam-bar-actions { display: flex; align-items: center; gap: .5rem; flex: none; }
+.sp-counter { font-weight: 700; padding: .3rem .8rem; border-radius: 999px; background: rgba(255, 255, 255, .12); white-space: nowrap; }
+.sp-counter small { font-weight: 400; opacity: .75; }
+.sp-timer { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .85rem; border-radius: 999px; background: rgba(76, 141, 255, .25); font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.1rem; transition: background .3s ease; }
+.sp-timer.is-warning { background: #f08a1c; color: #1b1200; }
+.sp-timer.is-danger { background: #d64545; color: #fff; animation: sp-pulse 1s ease-in-out infinite; }
+@keyframes sp-pulse { 50% { opacity: .7; } }
+
+.sp-exam-layout { padding-top: 1.5rem; padding-bottom: 3rem; }
+
+.sp-question { margin-bottom: 1.1rem; padding: 1.25rem 1.35rem; background: var(--sp-surface); border: 1px solid var(--sp-border); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); scroll-margin-top: 5rem; }
+.sp-question-head { display: flex; align-items: flex-start; gap: .85rem; margin-bottom: 1rem; }
+.sp-question-no { display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; border-radius: 10px; background: var(--sp-blue-soft); color: var(--sp-blue-dark); font-weight: 800; }
+.sp-question-text { flex: 1; font-weight: 600; white-space: pre-wrap; word-break: break-word; padding-top: .2rem; }
+
+.sp-options { display: grid; gap: .55rem; }
+.sp-option { position: relative; display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border: 1.5px solid var(--sp-border); border-radius: 12px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.sp-option:hover { border-color: #b9c9ea; background: #f8faff; }
+.sp-option input { position: absolute; opacity: 0; pointer-events: none; }
+.sp-option-letter { display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--sp-bg); color: var(--sp-muted); font-weight: 700; }
+.sp-option-text { flex: 1; word-break: break-word; }
+.sp-option:has(input:checked) { border-color: var(--sp-blue); background: var(--sp-blue-soft); }
+.sp-option:has(input:checked) .sp-option-letter { background: var(--sp-blue); color: #fff; }
+.sp-option:has(input:focus-visible) { outline: 3px solid rgba(76, 141, 255, .45); outline-offset: 2px; }
+
+.sp-question-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; min-height: 1.5rem; }
+.sp-link-btn { border: 0; background: none; padding: 0; color: var(--sp-muted); font-size: .85rem; text-decoration: underline; cursor: pointer; }
+.sp-link-btn:hover { color: var(--sp-red); }
+.sp-save-state { font-size: .85rem; color: var(--sp-muted); }
+.sp-save-state.is-ok { color: var(--sp-green); }
+.sp-save-state.is-retry { color: #b36b00; }
+.sp-save-state.is-error { color: var(--sp-red); }
+
+/* Soru gezinme paneli.
+   Not: Bootstrap'in .offcanvas-lg sınıfı lg ve üzerinde .offcanvas-body'yi display:flex yapar ve
+   aside'ın arka plan/kenarlığını !important ile sıfırlar. Bu yüzden kart görünümü aside'a değil
+   iç gövdeye (.sp-qnav-body) verilir ve gövde masaüstünde açıkça blok yapılır. */
+.sp-qnav-body { padding: 1.1rem; }
+.sp-qnav-title { font-size: 1rem; font-weight: 700; margin-bottom: .8rem; }
+@media (min-width: 992px) {
+    .sp-qnav { position: sticky; top: 5.25rem; }
+    .sp-qnav .sp-qnav-body {
+        display: block;
+        flex-grow: 1;
+        background: var(--sp-surface);
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+        box-shadow: var(--sp-shadow);
+        max-height: calc(100vh - 6.75rem);
+        overflow-x: hidden;
+        overflow-y: auto; /* çok soruluk sınavlarda kart içinde dikey kaydırma */
+    }
+}
+.sp-qnav-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+.sp-qnav-btn { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border: 1.5px solid var(--sp-border); border-radius: 10px; background: var(--sp-surface); color: var(--sp-muted); font-weight: 700; text-decoration: none; transition: background .15s ease; }
+.sp-qnav-btn:hover { border-color: var(--sp-blue); color: var(--sp-blue); }
+.sp-qnav-btn.is-answered { background: var(--sp-blue); border-color: var(--sp-blue); color: #fff; }
+.sp-qnav-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--sp-border); font-size: .8rem; color: var(--sp-muted); }
+.sp-qnav-legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .35rem; border-radius: 4px; border: 1.5px solid var(--sp-border); vertical-align: -.1em; }
+.sp-qnav-legend i.is-answered { background: var(--sp-blue); border-color: var(--sp-blue); }
+
+.sp-modal { border: 0; border-radius: 18px; padding: 1rem; }
+.sp-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(8, 26, 58, .75); }
+.sp-overlay-box { padding: 2rem 2.5rem; text-align: center; background: #fff; border-radius: 18px; }
+
+@media (max-width: 767.98px) {
+    .sp-exam-bar-inner { flex-wrap: wrap; gap: .5rem; }
+    .sp-exam-bar-title { flex: 1 1 100%; }
+    .sp-exam-bar-stats { flex: 1 1 auto; }
+    .sp-counter small { display: none; }
+    .sp-question { padding: 1rem; }
+}
+
+/* ==========================================================
+   Sonuç sayfası ve Sınavlarım
+   ========================================================== */
+.sp-score { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.sp-score-ring { --pct: 0; display: grid; place-items: center; width: 9.5rem; height: 9.5rem; flex: none; border-radius: 50%; background: conic-gradient(var(--sp-blue) calc(var(--pct) * 1%), #e6eaf2 0); position: relative; }
+.sp-score-ring.is-passed { background: conic-gradient(var(--sp-green) calc(var(--pct) * 1%), #e6eaf2 0); }
+.sp-score-ring.is-failed { background: conic-gradient(var(--sp-red) calc(var(--pct) * 1%), #e6eaf2 0); }
+.sp-score-ring::before { content: ""; position: absolute; inset: .7rem; border-radius: 50%; background: var(--sp-surface); }
+.sp-score-inner { position: relative; text-align: center; line-height: 1.1; }
+.sp-score-inner strong { display: block; font-size: 1.9rem; font-weight: 800; }
+.sp-score-inner span { color: var(--sp-muted); font-size: .85rem; }
+.sp-verdict { display: inline-block; padding: .35rem 1rem; border-radius: 999px; font-weight: 800; font-size: 1rem; }
+.sp-verdict.is-passed { background: var(--sp-green-soft); color: #0f6b44; }
+.sp-verdict.is-failed { background: var(--sp-red-soft); color: #a12a2a; }
+
+.sp-result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.25rem; }
+.sp-result-stat { padding: .85rem; border-radius: 14px; text-align: center; }
+.sp-result-stat strong { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.sp-result-stat.is-correct { background: var(--sp-green-soft); color: #0f6b44; }
+.sp-result-stat.is-wrong { background: var(--sp-red-soft); color: #a12a2a; }
+.sp-result-stat.is-empty { background: #eceff5; color: #55627a; }
+
+.sp-review { margin-bottom: 1rem; padding: 1.15rem 1.25rem; background: var(--sp-surface); border: 1px solid var(--sp-border); border-left-width: 5px; border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); break-inside: avoid; }
+.sp-review.is-correct { border-left-color: var(--sp-green); }
+.sp-review.is-wrong { border-left-color: var(--sp-red); }
+.sp-review.is-empty { border-left-color: #9aa6bd; background: #fafbfd; }
+.sp-review-state { font-size: .8rem; font-weight: 700; padding: .2rem .65rem; border-radius: 999px; white-space: nowrap; }
+.sp-review.is-correct .sp-review-state { background: var(--sp-green-soft); color: #0f6b44; }
+.sp-review.is-wrong .sp-review-state { background: var(--sp-red-soft); color: #a12a2a; }
+.sp-review.is-empty .sp-review-state { background: #eceff5; color: #55627a; }
+.sp-review-opts { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.sp-review-opts li { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border: 1.5px solid var(--sp-border); border-radius: 10px; }
+.sp-review-opts .letter { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none; border-radius: 50%; background: var(--sp-bg); font-weight: 700; font-size: .85rem; }
+.sp-review-opts li.is-correct { border-color: var(--sp-green); background: var(--sp-green-soft); }
+.sp-review-opts li.is-wrong { border-color: var(--sp-red); background: var(--sp-red-soft); }
+.sp-review-opts .tag { margin-left: auto; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.sp-review-note { margin: .8rem 0 0; font-size: .88rem; font-weight: 600; color: #55627a; }
+
+.sp-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+@media (max-width: 575.98px) { .sp-summary { grid-template-columns: 1fr; } .sp-result-stats { gap: .5rem; } }
+.sp-table-wrap { background: var(--sp-surface); border: 1px solid var(--sp-border); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); overflow: hidden; }
+.sp-table th { background: #f6f8fc; color: var(--sp-muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.sp-table td, .sp-table th { padding: .85rem 1rem; vertical-align: middle; }
+
+.sp-print-only { display: none; }
+
+@media print {
+    .sp-header, .sp-footer, .sp-no-print, .alert, .sp-page-head .sp-crumbs { display: none !important; }
+    .sp-print-only { display: block; }
+    .sp-body { background: #fff; }
+    .sp-page-head { background: none; color: #000; padding: 0 0 .5rem; border-bottom: 2px solid #000; }
+    .sp-page-head h1, .sp-page-head p { color: #000; }
+    .sp-panel, .sp-review { box-shadow: none; }
+    .sp-section { padding: 1rem 0; }
+    .sp-score-ring { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .sp-review, .sp-review-opts li, .sp-result-stat, .sp-verdict { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.sp-badge.is-failed-badge { background: var(--sp-red-soft); color: #a12a2a; }

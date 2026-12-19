@@ -125,6 +125,9 @@ builder.Services.AddScoped<IExamAttemptRepository, ExamAttemptRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddSingleton<IExamScoringService, ExamScoringService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IExamEventNotifier, NullExamEventNotifier>(); // SignalR adımında değiştirilecek
+builder.Services.AddScoped<IExamAttemptService, ExamAttemptService>();
 
 // AutoMapper: lisans anahtarı yapılandırmadan ("AutoMapper:LicenseKey", user-secrets veya
 // AutoMapper__LicenseKey ortam değişkeni) okunur; anahtar yoksa uygulama yine çalışır.

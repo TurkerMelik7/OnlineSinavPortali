@@ -46,7 +46,11 @@ public class MappingProfile : Profile
             .ForMember(d => d.Status, o => o.MapFrom(s => ExamAvailability.GetStatus(s.StartDate, s.EndDate, DateTime.UtcNow)));
         CreateMap<Exam, ExamDetailViewModel>()
             .IncludeBase<Exam, ExamCardViewModel>()
-            .ForMember(d => d.Action, o => o.Ignore()); // butonun durumu denetleyicide belirlenir
+            .ForMember(d => d.Action, o => o.Ignore()) // butonun durumu denetleyicide belirlenir
+            .ForMember(d => d.AttemptId, o => o.Ignore())
+            .ForMember(d => d.AttemptSubmitted, o => o.Ignore());
+
+        MapExamTaking();
 
         // Üyelik
         CreateMap<AppUser, ProfileViewModel>()
@@ -67,6 +71,93 @@ public class MappingProfile : Profile
             .ForMember(d => d.Id, o => o.Ignore())
             .ForMember(d => d.Exam, o => o.Ignore())
             .ForMember(d => d.Options, o => o.Ignore());
+    }
+
+    // Sınava girme akışı: çözme sayfası, sonuç ve Sınavlarım. Soru/şık sırası denemeye özgüdür (AttemptLayout).
+    private void MapExamTaking()
+    {
+        // Çözme sayfası: IsCorrect bilgisi hiçbir hedef modelde yoktur.
+        CreateMap<Option, SolveOptionViewModel>()
+            .ForMember(d => d.OptionId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.Letter, o => o.Ignore());
+        CreateMap<Question, SolveQuestionViewModel>()
+            .ForMember(d => d.QuestionId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.Number, o => o.Ignore())
+            .ForMember(d => d.SelectedOptionId, o => o.Ignore())
+            .ForMember(d => d.Options, o => o.Ignore());
+        CreateMap<ExamAttempt, ExamSolveViewModel>()
+            .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.ExamTitle, o => o.MapFrom(s => s.Exam!.Title))
+            .ForMember(d => d.RemainingSeconds, o => o.MapFrom(s => RemainingSeconds(s.Deadline)))
+            .ForMember(d => d.TotalQuestions, o => o.MapFrom(s => s.Exam!.Questions.Count))
+            .ForMember(d => d.AnsweredCount, o => o.Ignore())
+            .ForMember(d => d.Questions, o => o.MapFrom((s, _, _, ctx) =>
+            {
+                var answers = s.Answers.ToDictionary(a => a.QuestionId, a => a.SelectedOptionId);
+                return AttemptLayout.Build(s.Exam!, s).Select((lq, i) =>
+                {
+                    var q = ctx.Mapper.Map<SolveQuestionViewModel>(lq.Question);
+                    q.Number = i + 1;
+                    q.SelectedOptionId = answers.GetValueOrDefault(lq.Question.Id);
+                    q.Options = ctx.Mapper.Map<List<SolveOptionViewModel>>(lq.Options);
+                    for (var k = 0; k < q.Options.Count; k++) q.Options[k].Letter = Letter(k);
+                    return q;
+                }).ToList();
+            }))
+            .AfterMap((_, d) => d.AnsweredCount = d.Questions.Count(q => q.SelectedOptionId.HasValue));
+
+        // Sonuç sayfası: öğrencinin seçimi ve doğru şık (teslimden sonra gösterilir).
+        CreateMap<ExamAttempt, ExamResultViewModel>()
+            .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.ExamTitle, o => o.MapFrom(s => s.Exam!.Title))
+            .ForMember(d => d.PassingScore, o => o.MapFrom(s => s.Exam!.PassingScore))
+            .ForMember(d => d.StartedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartedAt)))
+            .ForMember(d => d.SubmittedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.SubmittedAt ?? s.Deadline)))
+            .ForMember(d => d.Duration, o => o.MapFrom(s => (s.SubmittedAt ?? s.Deadline) - s.StartedAt))
+            .ForMember(d => d.Questions, o => o.MapFrom(s => BuildResultQuestions(s)));
+
+        // Sınavlarım listesi
+        CreateMap<ExamAttempt, MyExamItemViewModel>()
+            .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
+            .ForMember(d => d.ExamTitle, o => o.MapFrom(s => s.Exam!.Title))
+            .ForMember(d => d.CategoryName, o => o.MapFrom(s => s.Exam!.Category != null ? s.Exam.Category.Name : null))
+            .ForMember(d => d.StartedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartedAt)))
+            .ForMember(d => d.SubmittedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.SubmittedAt)))
+            .ForMember(d => d.IsSubmitted, o => o.MapFrom(s => s.SubmittedAt != null))
+            .ForMember(d => d.RemainingSeconds, o => o.MapFrom(s => s.SubmittedAt != null ? 0 : RemainingSeconds(s.Deadline)));
+    }
+
+    private static string Letter(int index) => ((char)('A' + index)).ToString();
+
+    // Kalan süre (saniye, yukarı yuvarlanır); sunucu saatine göre.
+    private static int RemainingSeconds(DateTime deadlineUtc) =>
+        Math.Max(0, (int)Math.Ceiling((deadlineUtc - DateTime.UtcNow).TotalSeconds));
+
+    private static List<ResultQuestionViewModel> BuildResultQuestions(ExamAttempt attempt)
+    {
+        var answers = attempt.Answers.ToDictionary(a => a.QuestionId, a => a.SelectedOptionId);
+
+        return AttemptLayout.Build(attempt.Exam!, attempt).Select((lq, i) =>
+        {
+            var selectedId = answers.GetValueOrDefault(lq.Question.Id);
+            var correctId = lq.Options.FirstOrDefault(o => o.IsCorrect)?.Id;
+
+            return new ResultQuestionViewModel
+            {
+                Number = i + 1,
+                Text = lq.Question.Text,
+                Points = lq.Question.Points,
+                State = selectedId is null ? AnswerState.Empty
+                    : selectedId == correctId ? AnswerState.Correct : AnswerState.Wrong,
+                Options = lq.Options.Select((o, k) => new ResultOptionViewModel
+                {
+                    Letter = Letter(k),
+                    Text = o.Text,
+                    IsSelected = o.Id == selectedId,
+                    IsCorrect = o.IsCorrect
+                }).ToList()
+            };
+        }).ToList();
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
