@@ -66,6 +66,15 @@
 }
 else
 {
+    var locked = exam.HasAttempts;
+    if (locked)
+    {
+        <div class="ap-alert is-warning" role="alert">
+            Bu sınava @exam.AttemptCount öğrenci giriş yaptığı için soruları ve seçenekleri eklenemez, düzenlenemez veya silinemez.
+            Değişiklik gerekirse yeni bir sınav oluşturabilirsiniz.
+        </div>
+    }
+
     <div class="ap-toolbar">
         <p class="ap-toolbar-text">
             <span class="ap-chip">@(exam.CategoryName ?? "-")</span>
@@ -73,7 +82,14 @@ else
         </p>
         <div class="ap-toolbar-actions">
             <a class="ap-btn ap-btn-light" asp-action="Index" asp-route-examId="@((int?)null)"><svg class="ap-icon"><use href="#i-back" /></svg>Sınav Seç</a>
-            <a class="ap-btn ap-btn-primary" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Soru</a>
+            @if (locked)
+            {
+                <button type="button" class="ap-btn ap-btn-primary" disabled title="Sınava giriş yapıldığı için soru eklenemez"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Soru</button>
+            }
+            else
+            {
+                <a class="ap-btn ap-btn-primary" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Soru</a>
+            }
         </div>
     </div>
 
@@ -84,7 +100,10 @@ else
                 <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-help" /></svg></span>
                 <h3>Bu sınavda henüz soru yok</h3>
                 <p>İlk soruyu ekleyip cevap seçeneklerini ve doğru cevabı belirleyin.</p>
-                <a class="ap-btn ap-btn-primary mt-3" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Soru Ekle</a>
+                @if (!locked)
+                {
+                    <a class="ap-btn ap-btn-primary mt-3" asp-action="Create" asp-route-examId="@exam.Id"><svg class="ap-icon"><use href="#i-plus" /></svg>Soru Ekle</a>
+                }
             </div>
         }
         else
@@ -97,8 +116,15 @@ else
                         <div class="ap-question-text">@q.Text</div>
                         <span class="ap-chip text-nowrap">@q.Points puan</span>
                         <div class="ap-actions">
-                            <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@q.Id" title="Düzenle" aria-label="Soruyu düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
-                            <button type="button" class="ap-icon-btn is-danger" title="Sil" aria-label="Soruyu sil"
+                            @if (locked)
+                            {
+                                <button type="button" class="ap-icon-btn" disabled title="Sınava giriş yapıldığı için düzenlenemez" aria-label="Soruyu düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></button>
+                            }
+                            else
+                            {
+                                <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@q.Id" title="Düzenle" aria-label="Soruyu düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                            }
+                            <button type="button" class="ap-icon-btn is-danger" title="@(locked ? "Sınava giriş yapıldığı için silinemez" : "Sil")" aria-label="Soruyu sil" disabled="@locked"
                                     data-delete-url="@Url.Action("Delete", "Questions", new { area = "Admin", id = q.Id })"
                                     data-delete-name="@(q.Text.Length > 60 ? q.Text[..60] + "…" : q.Text)"
                                     data-delete-note="Sorunun cevap seçenekleri de silinecek."><svg class="ap-icon"><use href="#i-trash" /></svg></button>

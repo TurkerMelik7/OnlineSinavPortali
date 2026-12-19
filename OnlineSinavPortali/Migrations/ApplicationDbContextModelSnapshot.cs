@@ -17,7 +17,7 @@ namespace OnlineSinavPortali.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -231,6 +231,39 @@ namespace OnlineSinavPortali.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineSinavPortali.Models.AttemptAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AnsweredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AttemptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SelectedOptionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("SelectedOptionId");
+
+                    b.HasIndex("AttemptId", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AttemptAnswer_Attempt_Question");
+
+                    b.ToTable("AttemptAnswers");
+                });
+
             modelBuilder.Entity("OnlineSinavPortali.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -277,8 +310,25 @@ namespace OnlineSinavPortali.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<int>("PassingScore")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(50);
+
+                    b.Property<bool>("ShuffleOptions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShuffleQuestions")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -291,8 +341,69 @@ namespace OnlineSinavPortali.Migrations
 
                     b.ToTable("Exams", t =>
                         {
+                            t.HasCheckConstraint("CK_Exam_DateRange", "[StartDate] IS NULL OR [EndDate] IS NULL OR [EndDate] > [StartDate]");
+
                             t.HasCheckConstraint("CK_Exam_DurationMinutes", "[DurationMinutes] BETWEEN 1 AND 600");
+
+                            t.HasCheckConstraint("CK_Exam_PassingScore", "[PassingScore] BETWEEN 0 AND 100");
                         });
+                });
+
+            modelBuilder.Entity("OnlineSinavPortali.Models.ExamAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CorrectCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EmptyCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExamId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("QuestionOrder")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TotalPoints")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("WrongCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamId");
+
+                    b.HasIndex("UserId", "ExamId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ExamAttempt_User_Exam");
+
+                    b.ToTable("ExamAttempts");
                 });
 
             modelBuilder.Entity("OnlineSinavPortali.Models.Option", b =>
@@ -407,6 +518,32 @@ namespace OnlineSinavPortali.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OnlineSinavPortali.Models.AttemptAnswer", b =>
+                {
+                    b.HasOne("OnlineSinavPortali.Models.ExamAttempt", "Attempt")
+                        .WithMany("Answers")
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineSinavPortali.Models.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OnlineSinavPortali.Models.Option", "SelectedOption")
+                        .WithMany()
+                        .HasForeignKey("SelectedOptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Attempt");
+
+                    b.Navigation("Question");
+
+                    b.Navigation("SelectedOption");
+                });
+
             modelBuilder.Entity("OnlineSinavPortali.Models.Exam", b =>
                 {
                     b.HasOne("OnlineSinavPortali.Models.Category", "Category")
@@ -416,6 +553,25 @@ namespace OnlineSinavPortali.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("OnlineSinavPortali.Models.ExamAttempt", b =>
+                {
+                    b.HasOne("OnlineSinavPortali.Models.Exam", "Exam")
+                        .WithMany("Attempts")
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OnlineSinavPortali.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Exam");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("OnlineSinavPortali.Models.Option", b =>
@@ -447,7 +603,14 @@ namespace OnlineSinavPortali.Migrations
 
             modelBuilder.Entity("OnlineSinavPortali.Models.Exam", b =>
                 {
+                    b.Navigation("Attempts");
+
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("OnlineSinavPortali.Models.ExamAttempt", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("OnlineSinavPortali.Models.Question", b =>

@@ -8,5 +8,5 @@ public class DashboardViewModel
     public int ExamCount { get; set; }
     public int ActiveExamCount { get; set; }
     public int QuestionCount { get; set; }
-    public List<Exam> RecentExams { get; set; } = new();
+    public List<ExamViewModel> RecentExams { get; set; } = new();
 }

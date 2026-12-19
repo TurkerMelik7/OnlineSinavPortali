@@ -39,6 +39,8 @@
                         <th>Kategori</th>
                         <th class="text-center">Soru</th>
                         <th class="text-center">Süre</th>
+                        <th>Tarih Aralığı</th>
+                        <th class="text-center">Geçme Notu</th>
                         <th>Durum</th>
                         <th class="text-end">İşlemler</th>
                     </tr>
@@ -47,6 +49,7 @@
                     @foreach (var e in Model)
                     {
                         var deleteNote = e.QuestionCount > 0 ? e.QuestionCount + " soru da birlikte silinecek." : "";
+                        var deleteTitle = e.HasAttempts ? "Girişi olan sınav silinemez; pasife alabilirsiniz" : "Sil";
                         <tr>
                             <td class="ap-cell-title">
                                 @e.Title
@@ -58,6 +61,18 @@
                             <td><span class="ap-chip">@(e.CategoryName ?? "-")</span></td>
                             <td class="text-center">@e.QuestionCount</td>
                             <td class="text-center text-nowrap">@e.DurationMinutes dk</td>
+                            <td class="text-nowrap">
+                                @if (e.StartDate is null && e.EndDate is null)
+                                {
+                                    <span class="ap-cell-sub">Her zaman açık</span>
+                                }
+                                else
+                                {
+                                    <span>@(e.StartDate?.ToString("dd.MM.yyyy HH:mm") ?? "…")</span>
+                                    <span class="ap-cell-sub">@(e.EndDate?.ToString("dd.MM.yyyy HH:mm") ?? "…") tarihine kadar</span>
+                                }
+                            </td>
+                            <td class="text-center text-nowrap">%@e.PassingScore</td>
                             <td>
                                 @* data-status-badge: AJAX ile durum değişince JavaScript bu rozeti günceller *@
                                 <span class="ap-badge @(e.IsActive ? "is-on" : "is-off")" data-status-badge>@(e.IsActive ? "Aktif" : "Pasif")</span>
@@ -70,7 +85,7 @@
                                         <button type="submit" class="ap-icon-btn is-success" data-toggle-button title="@(e.IsActive ? "Pasif yap" : "Aktif yap")" aria-label="@(e.IsActive ? "Pasif yap" : "Aktif yap")"><svg class="ap-icon"><use href="#i-power" /></svg></button>
                                     </form>
                                     <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@e.Id" title="Düzenle" aria-label="@e.Title sınavını düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
-                                    <button type="button" class="ap-icon-btn is-danger" title="Sil" aria-label="@e.Title sınavını sil"
+                                    <button type="button" class="ap-icon-btn is-danger" title="@deleteTitle" aria-label="@e.Title sınavını sil" disabled="@e.HasAttempts"
                                             data-delete-url="@Url.Action("Delete", "Exams", new { area = "Admin", id = e.Id })"
                                             data-delete-name="@e.Title"
                                             data-delete-note="@deleteNote"><svg class="ap-icon"><use href="#i-trash" /></svg></button>

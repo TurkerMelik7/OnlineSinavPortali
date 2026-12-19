@@ -95,8 +95,8 @@
                     {
                         <tr>
                             <td class="ap-cell-title">@exam.Title</td>
-                            <td><span class="ap-chip">@(exam.Category?.Name ?? "-")</span></td>
-                            <td class="text-center">@exam.Questions.Count</td>
+                            <td><span class="ap-chip">@(exam.CategoryName ?? "-")</span></td>
+                            <td class="text-center">@exam.QuestionCount</td>
                             <td class="text-center text-nowrap">@exam.DurationMinutes dk</td>
                             <td>
                                 @if (exam.IsActive)
@@ -108,7 +108,7 @@
                                     <span class="ap-badge is-off">Pasif</span>
                                 }
                             </td>
-                            <td class="text-nowrap text-muted">@exam.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="text-nowrap text-muted">@exam.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
                         </tr>
                     }
                 </tbody>

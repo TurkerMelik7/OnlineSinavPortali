@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Areas.Admin.Models;
@@ -10,12 +11,20 @@ public class QuestionsController : AdminControllerBase
 {
     private readonly IQuestionRepository _questions;
     private readonly IExamRepository _exams;
+    private readonly IExamAttemptRepository _attempts;
+    private readonly IMapper _mapper;
 
-    public QuestionsController(IQuestionRepository questions, IExamRepository exams)
+    public QuestionsController(IQuestionRepository questions, IExamRepository exams,
+        IExamAttemptRepository attempts, IMapper mapper)
     {
         _questions = questions;
         _exams = exams;
+        _attempts = attempts;
+        _mapper = mapper;
     }
+
+    private const string LockedMessage =
+        "Bu sınava giriş yapıldığı için soruları ve seçenekleri değiştirilemez.";
 
     // examId yoksa sınav seçim ekranı, varsa o sınavın soruları listelenir.
     public async Task<IActionResult> Index(int? examId)
@@ -24,18 +33,17 @@ public class QuestionsController : AdminControllerBase
 
         if (examId is null)
         {
-            model.Exams = (await _exams.GetAllWithCategoryAsync()).Select(ToExamViewModel).ToList();
+            model.Exams = _mapper.Map<List<ExamViewModel>>(await _exams.GetAllWithCategoryAsync());
             return View(model);
         }
 
         var exam = await _exams.GetWithQuestionsAsync(examId.Value);
         if (exam is null) return MissingExam();
 
-        model.Exam = ToExamViewModel(exam);
-        model.Questions = exam.Questions
-            .OrderBy(q => q.Order).ThenBy(q => q.Id)
-            .Select(ToViewModel)
-            .ToList();
+        model.Exam = _mapper.Map<ExamViewModel>(exam);
+        model.Exam.AttemptCount = await _attempts.CountAsync(a => a.ExamId == exam.Id);
+        model.Questions = _mapper.Map<List<QuestionViewModel>>(
+            exam.Questions.OrderBy(q => q.Order).ThenBy(q => q.Id));
         return View(model);
     }
 
@@ -44,6 +52,7 @@ public class QuestionsController : AdminControllerBase
     {
         var exam = await _exams.GetByIdAsync(examId);
         if (exam is null) return MissingExam();
+        if (await IsLockedAsync(examId)) return Locked(examId);
 
         ViewBag.ExamTitle = exam.Title;
         var model = new QuestionViewModel
@@ -60,6 +69,7 @@ public class QuestionsController : AdminControllerBase
     {
         var exam = await _exams.GetByIdAsync(model.ExamId);
         if (exam is null) return MissingExam();
+        if (await IsLockedAsync(model.ExamId)) return Locked(model.ExamId);
 
         model.Text = (model.Text ?? string.Empty).Trim();
 
@@ -70,14 +80,9 @@ public class QuestionsController : AdminControllerBase
             return View(model);
         }
 
-        var question = new Question
-        {
-            ExamId = model.ExamId,
-            Text = model.Text,
-            Points = model.Points,
-            Order = model.Order,
-            Options = BuildOptions(model).Select(o => new Option { Text = o.Text, IsCorrect = o.IsCorrect }).ToList()
-        };
+        // Soru alanları AutoMapper ile; seçenekler (boşları ayıklama, tek doğru cevap) elle kurulur.
+        var question = _mapper.Map<Question>(model);
+        question.Options = BuildOptions(model).Select(o => new Option { Text = o.Text, IsCorrect = o.IsCorrect }).ToList();
 
         await _questions.AddAsync(question);
         await _questions.SaveChangesAsync();
@@ -91,12 +96,12 @@ public class QuestionsController : AdminControllerBase
     {
         var question = await _questions.GetWithOptionsAsync(id);
         if (question is null) return MissingQuestion();
+        if (await IsLockedAsync(question.ExamId)) return Locked(question.ExamId);
 
         var exam = await _exams.GetByIdAsync(question.ExamId);
         ViewBag.ExamTitle = exam?.Title;
 
-        var model = ToViewModel(question);
-        model.CorrectIndex = model.Options.FindIndex(o => o.IsCorrect);
+        var model = _mapper.Map<QuestionViewModel>(question);
         PadOptions(model);
         return View(model);
     }
@@ -108,6 +113,7 @@ public class QuestionsController : AdminControllerBase
 
         var question = await _questions.GetWithOptionsAsync(id);
         if (question is null) return MissingQuestion();
+        if (await IsLockedAsync(question.ExamId)) return Locked(question.ExamId);
 
         // Sınav değiştirilemez; formdan gelen değere güvenilmez.
         model.ExamId = question.ExamId;
@@ -120,9 +126,7 @@ public class QuestionsController : AdminControllerBase
             return View(model);
         }
 
-        question.Text = model.Text;
-        question.Points = model.Points;
-        question.Order = model.Order;
+        _mapper.Map(model, question); // metin, puan, sıra (Id ve sınav değişmez)
 
         try
         {
@@ -145,6 +149,7 @@ public class QuestionsController : AdminControllerBase
     {
         var question = await _questions.GetByIdAsync(id);
         if (question is null) return MissingQuestion();
+        if (await IsLockedAsync(question.ExamId)) return Locked(question.ExamId);
 
         var examId = question.ExamId;
         _questions.Remove(question); // seçenekler veritabanında CASCADE ile silinir
@@ -173,28 +178,14 @@ public class QuestionsController : AdminControllerBase
             model.Options.Add(new OptionViewModel());
     }
 
-    private static QuestionViewModel ToViewModel(Question q) => new()
-    {
-        Id = q.Id,
-        ExamId = q.ExamId,
-        Text = q.Text,
-        Points = q.Points,
-        Order = q.Order,
-        Options = q.Options.OrderBy(o => o.Id)
-            .Select(o => new OptionViewModel { Id = o.Id, Text = o.Text, IsCorrect = o.IsCorrect })
-            .ToList()
-    };
+    // Sınava giriş yapıldıysa soru/seçenek değişikliği öğrencilerin cevaplarını ve puanlarını bozar.
+    private Task<bool> IsLockedAsync(int examId) => _attempts.AnyForExamAsync(examId);
 
-    private static ExamViewModel ToExamViewModel(Exam e) => new()
+    private IActionResult Locked(int examId)
     {
-        Id = e.Id,
-        Title = e.Title,
-        IsActive = e.IsActive,
-        DurationMinutes = e.DurationMinutes,
-        CategoryId = e.CategoryId,
-        CategoryName = e.Category?.Name,
-        QuestionCount = e.Questions.Count
-    };
+        TempData["Error"] = LockedMessage;
+        return RedirectToAction(nameof(Index), new { examId });
+    }
 
     private IActionResult MissingExam()
     {

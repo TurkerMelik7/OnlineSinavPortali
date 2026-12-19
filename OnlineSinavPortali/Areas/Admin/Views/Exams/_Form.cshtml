@@ -5,6 +5,14 @@
 
     <div asp-validation-summary="ModelOnly" class="ap-alert is-danger"></div>
 
+    @if (Model.HasAttempts)
+    {
+        <div class="ap-alert is-warning" role="status">
+            Bu sınava @Model.AttemptCount öğrenci giriş yaptığı için <strong>geçme notu değiştirilemez</strong>.
+            Süre, tarih aralığı ve karıştırma ayarlarındaki değişiklikler yalnızca yeni girişleri etkiler.
+        </div>
+    }
+
     <div class="ap-field">
         <label asp-for="Title" class="ap-label"></label>
         <input asp-for="Title" class="ap-input" maxlength="150" required autofocus />
@@ -27,6 +35,31 @@
         </div>
     </div>
 
+    <div class="row g-3">
+        <div class="col-12 col-md-6 ap-field">
+            <label asp-for="StartDate" class="ap-label"></label>
+            <input asp-for="StartDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="ap-input" />
+            <span asp-validation-for="StartDate"></span>
+        </div>
+        <div class="col-12 col-md-6 ap-field">
+            <label asp-for="EndDate" class="ap-label"></label>
+            <input asp-for="EndDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="ap-input" />
+            <span asp-validation-for="EndDate"></span>
+        </div>
+        <div class="col-12">
+            <span class="ap-hint">Türkiye saatiyle girilir. Sınava yalnızca bu tarih aralığında girilebilir; ikisi de boş bırakılırsa sınav her zaman açıktır.</span>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-md-6 ap-field">
+            <label asp-for="PassingScore" class="ap-label"></label>
+            <input asp-for="PassingScore" type="number" class="ap-input" min="0" max="100" required readonly="@Model.HasAttempts" />
+            <span asp-validation-for="PassingScore"></span>
+            <span class="ap-hint">0 ile 100 arasında; toplam puanın en az bu yüzdesini alan öğrenci geçer.</span>
+        </div>
+    </div>
+
     <div class="ap-field">
         <label asp-for="Description" class="ap-label"></label>
         <textarea asp-for="Description" class="ap-input" maxlength="1000"></textarea>
@@ -34,6 +67,14 @@
         <span class="ap-hint">İsteğe bağlı, en fazla 1000 karakter.</span>
     </div>
 
+    <label class="ap-check">
+        <input asp-for="ShuffleQuestions" type="checkbox" />
+        <span>Soruları her öğrenci için karıştır</span>
+    </label>
+    <label class="ap-check">
+        <input asp-for="ShuffleOptions" type="checkbox" />
+        <span>Cevap seçeneklerini karıştır</span>
+    </label>
     <label class="ap-check">
         <input asp-for="IsActive" type="checkbox" />
         <span>Sınav aktif (yayında)</span>

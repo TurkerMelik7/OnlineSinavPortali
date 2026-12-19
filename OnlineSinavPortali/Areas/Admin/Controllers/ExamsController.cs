@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -11,12 +12,17 @@ public class ExamsController : AdminControllerBase
     private readonly IExamRepository _exams;
     private readonly ICategoryRepository _categories;
     private readonly IRepository<Question> _questions;
+    private readonly IExamAttemptRepository _attempts;
+    private readonly IMapper _mapper;
 
-    public ExamsController(IExamRepository exams, ICategoryRepository categories, IRepository<Question> questions)
+    public ExamsController(IExamRepository exams, ICategoryRepository categories, IRepository<Question> questions,
+        IExamAttemptRepository attempts, IMapper mapper)
     {
         _exams = exams;
         _categories = categories;
         _questions = questions;
+        _attempts = attempts;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index(int? categoryId)
@@ -25,17 +31,12 @@ public class ExamsController : AdminControllerBase
         if (categoryId.HasValue)
             exams = exams.Where(e => e.CategoryId == categoryId.Value).ToList();
 
-        var list = exams.Select(e => new ExamViewModel
-        {
-            Id = e.Id,
-            Title = e.Title,
-            Description = e.Description,
-            DurationMinutes = e.DurationMinutes,
-            IsActive = e.IsActive,
-            CategoryId = e.CategoryId,
-            CategoryName = e.Category?.Name,
-            QuestionCount = e.Questions.Count
-        }).ToList();
+        var list = _mapper.Map<List<ExamViewModel>>(exams);
+
+        // Girişi (denemesi) olan sınavlar silinemez; listede göstermek için sayıları doldur.
+        var attemptCounts = await _attempts.GetCountsByExamAsync();
+        foreach (var item in list)
+            item.AttemptCount = attemptCounts.GetValueOrDefault(item.Id);
 
         await FillCategoriesAsync(categoryId);
         ViewBag.SelectedCategoryId = categoryId;
@@ -67,14 +68,7 @@ public class ExamsController : AdminControllerBase
             return View(model);
         }
 
-        await _exams.AddAsync(new Exam
-        {
-            Title = model.Title,
-            Description = Clean(model.Description),
-            DurationMinutes = model.DurationMinutes,
-            IsActive = model.IsActive,
-            CategoryId = model.CategoryId
-        });
+        await _exams.AddAsync(_mapper.Map<Exam>(model));
         await _exams.SaveChangesAsync();
 
         TempData["Success"] = $"“{model.Title}” sınavı oluşturuldu. Şimdi sorularını ekleyebilirsiniz.";
@@ -88,15 +82,9 @@ public class ExamsController : AdminControllerBase
         if (exam is null) return MissingExam();
 
         await FillCategoriesAsync(exam.CategoryId);
-        return View(new ExamViewModel
-        {
-            Id = exam.Id,
-            Title = exam.Title,
-            Description = exam.Description,
-            DurationMinutes = exam.DurationMinutes,
-            IsActive = exam.IsActive,
-            CategoryId = exam.CategoryId
-        });
+        var model = _mapper.Map<ExamViewModel>(exam);
+        model.AttemptCount = await _attempts.CountAsync(a => a.ExamId == id);
+        return View(model);
     }
 
     [HttpPost]
@@ -108,7 +96,17 @@ public class ExamsController : AdminControllerBase
         if (exam is null) return MissingExam();
 
         model.Title = (model.Title ?? string.Empty).Trim();
+        model.AttemptCount = await _attempts.CountAsync(a => a.ExamId == id);
         await ValidateCategoryAsync(model);
+
+        // Girişi olan sınavın geçme notu değişirse öğrencilerin geçti/kaldı durumu tutarsız kalır.
+        if (model.HasAttempts && model.PassingScore != exam.PassingScore)
+        {
+            ModelState.Remove(nameof(model.PassingScore));
+            model.PassingScore = exam.PassingScore;
+            ModelState.AddModelError(nameof(model.PassingScore),
+                "Bu sınava giriş yapıldığı için geçme notu değiştirilemez.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -116,11 +114,7 @@ public class ExamsController : AdminControllerBase
             return View(model);
         }
 
-        exam.Title = model.Title;
-        exam.Description = Clean(model.Description);
-        exam.DurationMinutes = model.DurationMinutes;
-        exam.IsActive = model.IsActive;
-        exam.CategoryId = model.CategoryId;
+        _mapper.Map(model, exam);
         await _exams.SaveChangesAsync();
 
         TempData["Success"] = $"“{exam.Title}” sınavı güncellendi.";
@@ -161,6 +155,13 @@ public class ExamsController : AdminControllerBase
         var exam = await _exams.GetByIdAsync(id);
         if (exam is null) return MissingExam();
 
+        // Girişi yapılmış sınav silinirse öğrencilerin sonuçları kaybolur; silmek yerine pasife alınmalı.
+        if (await _attempts.AnyForExamAsync(id))
+        {
+            TempData["Error"] = "Bu sınava giriş yapılmış. Silmek yerine pasife alabilirsiniz.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var questionCount = await _questions.CountAsync(q => q.ExamId == id);
 
         _exams.Remove(exam);
@@ -197,6 +198,4 @@ public class ExamsController : AdminControllerBase
         TempData["Error"] = "Sınav bulunamadı. Silinmiş olabilir.";
         return RedirectToAction(nameof(Index));
     }
-
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

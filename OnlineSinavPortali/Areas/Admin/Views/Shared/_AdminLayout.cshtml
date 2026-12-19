@@ -13,7 +13,7 @@
     @{
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
         var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? string.Empty;
-        var today =DateTime.Now.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"));
+        var today = OnlineSinavPortali.Helpers.TimeHelper.NowInTurkey().ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"));
     }
 
     <div class="ap-shell">

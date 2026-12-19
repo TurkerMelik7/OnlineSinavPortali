@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Cli;
 using OnlineSinavPortali.Data;
+using OnlineSinavPortali.Mappings;
 using OnlineSinavPortali.Models;
 using OnlineSinavPortali.Repositories;
 using OnlineSinavPortali.Services;
@@ -116,6 +117,18 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IExamRepository, ExamRepository>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+builder.Services.AddScoped<IExamAttemptRepository, ExamAttemptRepository>();
+builder.Services.AddSingleton<IExamScoringService, ExamScoringService>();
+
+// AutoMapper: lisans anahtarı yapılandırmadan ("AutoMapper:LicenseKey", user-secrets veya
+// AutoMapper__LicenseKey ortam değişkeni) okunur; anahtar yoksa uygulama yine çalışır.
+// Gerçek anahtar kaynak koduna / repoya YAZILMAZ.
+builder.Services.AddAutoMapper(cfg =>
+{
+    var licenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+    if (!string.IsNullOrWhiteSpace(licenseKey))
+        cfg.LicenseKey = licenseKey;
+}, typeof(MappingProfile));
 
 var app = builder.Build();
 

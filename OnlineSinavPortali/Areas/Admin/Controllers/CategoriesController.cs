@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Models;
@@ -9,25 +10,18 @@ public class CategoriesController : AdminControllerBase
 {
     private readonly ICategoryRepository _categories;
     private readonly IExamRepository _exams;
+    private readonly IMapper _mapper;
 
-    public CategoriesController(ICategoryRepository categories, IExamRepository exams)
+    public CategoriesController(ICategoryRepository categories, IExamRepository exams, IMapper mapper)
     {
         _categories = categories;
         _exams = exams;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index()
     {
-        var list = (await _categories.GetAllWithExamsAsync())
-            .Select(c => new CategoryViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Description = c.Description,
-                ExamCount = c.Exams.Count
-            })
-            .ToList();
-
+        var list = _mapper.Map<List<CategoryViewModel>>(await _categories.GetAllWithExamsAsync());
         return View(list);
     }
 
@@ -45,11 +39,7 @@ public class CategoriesController : AdminControllerBase
         if (!ModelState.IsValid)
             return View(model);
 
-        await _categories.AddAsync(new Category
-        {
-            Name = model.Name,
-            Description = Clean(model.Description)
-        });
+        await _categories.AddAsync(_mapper.Map<Category>(model));
 
         if (!await TrySaveAsync())
             return View(model);
@@ -64,7 +54,7 @@ public class CategoriesController : AdminControllerBase
         var category = await _categories.GetByIdAsync(id);
         if (category is null) return MissingCategory();
 
-        return View(new CategoryViewModel { Id = category.Id, Name = category.Name, Description = category.Description });
+        return View(_mapper.Map<CategoryViewModel>(category));
     }
 
     [HttpPost]
@@ -83,8 +73,7 @@ public class CategoriesController : AdminControllerBase
         if (!ModelState.IsValid)
             return View(model);
 
-        category.Name = model.Name;
-        category.Description = Clean(model.Description);
+        _mapper.Map(model, category);
 
         if (!await TrySaveAsync())
             return View(model);
@@ -141,6 +130,4 @@ public class CategoriesController : AdminControllerBase
         TempData["Error"] = "Kategori bulunamadı. Silinmiş olabilir.";
         return RedirectToAction(nameof(Index));
     }
-
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

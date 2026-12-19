@@ -16,6 +16,7 @@ Bu sürüm **ara sınav kapsamını** içerir: yöneticinin giriş yapıp katego
 | Arayüz | Bootstrap 5, Razor, satır içi SVG ikonlar |
 | Kimlik doğrulama | ASP.NET Identity (AppUser, roller: Admin / Ogrenci) + cookie oturumu |
 | AJAX | Fetch API (sınav aktif/pasif durumu) |
+| Nesne eşleme | AutoMapper 17 (entity ↔ ViewModel, `Mappings/MappingProfile.cs`) |
 | Test | xUnit |
 
 ## Özellikler
@@ -26,6 +27,18 @@ Bu sürüm **ara sınav kapsamını** içerir: yöneticinin giriş yapıp katego
 - **Soru yönetimi:** sınava bağlı soruları listeleme, ekleme, düzenleme, silme; 5 seçenekli çoktan seçmeli sorular, soru puanı ve **tek doğru cevap** kuralı.
 - **Dashboard:** toplam kategori, toplam sınav, aktif sınav, toplam soru ve son eklenen sınavlar (veritabanından gerçek veri).
 - Silme işlemlerinde onay penceresi, Türkçe başarı/hata bildirimleri, mobil uyumlu menü ve sayfalar.
+
+### AutoMapper lisans anahtarı
+
+AutoMapper 15+ lisans anahtarı ister; anahtar olmadan da uygulama çalışır (yalnızca bir uyarı loglanır).
+Anahtarınız varsa **repoya yazmayın**; yerel olarak girin:
+
+```powershell
+dotnet user-secrets init --project OnlineSinavPortali
+dotnet user-secrets set "AutoMapper:LicenseKey" "<anahtar>" --project OnlineSinavPortali
+```
+
+(veya `AutoMapper__LicenseKey` ortam değişkeni).
 
 ## Veritabanı
 
