@@ -159,6 +159,11 @@ public class MappingProfile : Profile
         CreateMap<AppUser, RecentStudentViewModel>()
             .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.CreatedAt)));
 
+        CreateMap<InProgressRow, LiveAttemptViewModel>()
+            .ForMember(d => d.StartedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartedAt)))
+            .ForMember(d => d.Deadline, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.Deadline)))
+            .ForMember(d => d.RemainingSeconds, o => o.MapFrom(s => RemainingSeconds(s.Deadline)));
+
         CreateMap<ExamAttempt, AdminResultItemViewModel>()
             .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
             .ForMember(d => d.StudentName, o => o.MapFrom(s => s.User!.FullName))

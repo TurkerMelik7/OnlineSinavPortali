@@ -121,7 +121,7 @@ public class ExamAttemptService : IExamAttemptService
         await NotifyAsync(async () =>
         {
             var loaded = await _attempts.GetByUserAndExamAsync(userId, examId);
-            if (loaded is not null) await _notifier.ExamStartedAsync(loaded);
+            if (loaded is not null) await _notifier.ExamStartedAsync(loaded, exam.Questions.Count);
         });
 
         return new StartAttemptResult(StartAttemptStatus.Started, attempt.Id);
@@ -156,6 +156,13 @@ public class ExamAttemptService : IExamAttemptService
             // İlk cevabın eşzamanlı iki isteği: benzersiz indeks ikincisini reddeder; kayıt artık var, güncelle.
             await UpsertAnswerAsync(attempt.Id, questionId, optionId, now);
         }
+
+        // Yönetici panelindeki ilerleme çubuğu için (kısıtlama bildiricide yapılır).
+        await NotifyAsync(async () =>
+        {
+            var (answered, total) = await _attempts.GetProgressAsync(attempt.Id);
+            await _notifier.AnswerProgressAsync(attempt.Id, answered, total);
+        });
 
         return SaveAnswerStatus.Saved;
     }

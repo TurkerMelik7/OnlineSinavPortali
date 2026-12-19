@@ -1,0 +1,39 @@
+@model List<LiveAttemptViewModel>
+@{
+    ViewData["Title"] = "Canlı İzleme";
+    ViewData["Subtitle"] = "Şu an sınavda olan öğrenciler; sayfa kendiliğinden güncellenir";
+}
+
+<div class="ap-note"><svg class="ap-icon"><use href="#i-pulse" /></svg><div>Bu sayfa canlı güncellenir: yeni başlayan öğrenciler eklenir, ilerleme çubukları cevap verdikçe dolar, kalan süre saniye saniye geri sayar. Teslim eden öğrenci birkaç saniye "Teslim edildi" görünüp listeden kalkar.</div></div>
+
+<section class="ap-card">
+    <div class="ap-card-head">
+        <h2>Devam Eden Sınavlar</h2>
+        <span class="ap-chip" id="liveCount">@Model.Count öğrenci</span>
+    </div>
+
+    <div class="table-responsive" id="liveTableWrap" hidden="@(Model.Count == 0)">
+        <table class="table ap-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Öğrenci</th>
+                    <th>Sınav</th>
+                    <th style="min-width:200px">İlerleme</th>
+                    <th class="text-center">Kalan Süre</th>
+                    <th>Başlama</th>
+                </tr>
+            </thead>
+            @* Satırları admin-live.js oluşturur (tek kod yolu); ilk veri aşağıdaki JSON'dan gelir. *@
+            <tbody id="liveAttempts"></tbody>
+        </table>
+    </div>
+
+    <div id="liveEmpty" class="ap-empty" hidden="@(Model.Count > 0)">
+        <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-pulse" /></svg></span>
+        <h3>Şu an sınavda olan öğrenci yok</h3>
+        <p>Bir öğrenci sınava başladığında burada anında görünecek.</p>
+    </div>
+</section>
+
+<script type="application/json" id="liveInitial">@Json.Serialize(Model)</script>
+<noscript><p class="ap-hint mt-3">Canlı izleme için JavaScript gereklidir.</p></noscript>

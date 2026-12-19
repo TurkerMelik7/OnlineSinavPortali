@@ -67,7 +67,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     // Aksi halde yönetim alanı (/Admin) ile genel alan ayrı giriş / yetki sayfalarına yönlendirilir.
     options.Events.OnRedirectToLogin = context =>
     {
-        if (IsAjax(context.Request))
+        if (IsAjax(context.Request) || IsHubPath(context.Request))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -81,7 +81,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (IsAjax(context.Request))
+        if (IsAjax(context.Request) || IsHubPath(context.Request))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -128,7 +128,12 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddSingleton<IExamScoringService, ExamScoringService>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IExamEventNotifier, NullExamEventNotifier>(); // SignalR adımında değiştirilecek
+// Yönetici paneli canlı güncellemeleri (SignalR). Bildirici kapsamlıdır (veritabanı sayaçlarını okur);
+// cevap ilerlemesi kısıtlayıcısı tekildir (istekler arası durum tutar).
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<AnswerProgressThrottle>();
+builder.Services.AddScoped<IDashboardStatsService, DashboardStatsService>();
+builder.Services.AddScoped<IExamEventNotifier, SignalRExamEventNotifier>();
 builder.Services.AddScoped<IExamAttemptService, ExamAttemptService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
@@ -170,6 +175,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHub<OnlineSinavPortali.Hubs.AdminHub>("/hubs/admin");
 
 app.MapControllerRoute(
     name: "areas",
@@ -184,6 +190,10 @@ app.MapControllerRoute(
 
 app.Run();
 return 0;
+
+// SignalR hub'ları sayfa değil; yetkisizlikte yönlendirme yerine 401/403 dönmelidir.
+static bool IsHubPath(HttpRequest request) =>
+    request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase);
 
 // İsteğin yolu yönetim alanına (/Admin) mı ait?
 static bool IsAdminPath(HttpRequest request) =>

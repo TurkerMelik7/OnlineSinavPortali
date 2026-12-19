@@ -20,7 +20,10 @@ public class RecordingNotifier : IExamEventNotifier
 {
     public List<int> Started { get; } = new();
     public List<int> Submitted { get; } = new();
-    public Task ExamStartedAsync(ExamAttempt attempt) { Started.Add(attempt.Id); return Task.CompletedTask; }
+    public List<(int AttemptId, int Answered, int Total)> Progress { get; } = new();
+    public Task StudentRegisteredAsync(AppUser user) => Task.CompletedTask;
+    public Task ExamStartedAsync(ExamAttempt attempt, int totalQuestions) { Started.Add(attempt.Id); return Task.CompletedTask; }
+    public Task AnswerProgressAsync(int attemptId, int answered, int total) { Progress.Add((attemptId, answered, total)); return Task.CompletedTask; }
     public Task ExamSubmittedAsync(ExamAttempt attempt) { Submitted.Add(attempt.Id); return Task.CompletedTask; }
 }
 
@@ -124,6 +127,31 @@ public sealed class ExamAttemptServiceTests : IDisposable
     {
         using var db = new ApplicationDbContext(_options);
         return db.ExamAttempts.AsNoTracking().Include(a => a.Answers).Single(a => a.Id == attemptId);
+    }
+
+    // ---------- Yönetici bildirimleri ----------
+
+    [Fact]
+    public async Task Cevap_kaydi_cevaplanan_ve_toplam_soru_sayisini_bildirir_secim_kaldirinca_azalir()
+    {
+        var id = await StartAsync();
+
+        await SaveAsync(id, _questionIds[0], _optionIds[_questionIds[0]][0]);
+        await SaveAsync(id, _questionIds[1], _optionIds[_questionIds[1]][0]);
+        await SaveAsync(id, _questionIds[1], null); // seçimi kaldırmak cevabı boşaltır
+
+        Assert.Equal(new[] { (id, 1, 3), (id, 2, 3), (id, 1, 3) }, _notifier.Progress);
+    }
+
+    [Fact]
+    public async Task Reddedilen_cevap_ilerleme_bildirmez()
+    {
+        var id = await StartAsync();
+
+        await SaveAsync(id, _questionIds[0], 999999);          // geçersiz seçenek
+        await SaveAsync(id, _questionIds[0], _optionIds[_questionIds[0]][0], Other); // başkasının denemesi
+
+        Assert.Empty(_notifier.Progress);
     }
 
     // ---------- Başlatma ----------

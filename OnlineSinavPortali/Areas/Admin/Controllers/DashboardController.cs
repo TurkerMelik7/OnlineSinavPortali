@@ -16,6 +16,7 @@ public class DashboardController : AdminControllerBase
     private readonly IExamAttemptRepository _attempts;
     private readonly IExamAttemptService _attemptService;
     private readonly IUserRepository _users;
+    private readonly IDashboardStatsService _stats;
     private readonly IMapper _mapper;
     private readonly TimeProvider _clock;
 
@@ -26,12 +27,14 @@ public class DashboardController : AdminControllerBase
         IExamAttemptRepository attempts,
         IExamAttemptService attemptService,
         IUserRepository users,
+        IDashboardStatsService stats,
         IMapper mapper,
         TimeProvider clock)
     {
         _attempts = attempts;
         _attemptService = attemptService;
         _users = users;
+        _stats = stats;
         _clock = clock;
         _categories = categories;
         _exams = exams;
@@ -45,6 +48,7 @@ public class DashboardController : AdminControllerBase
         await _attemptService.FinalizeExpiredAsync();
 
         // DbContext tek istekte eşzamanlı sorguyu desteklemez; sırayla çalıştırılır.
+        var stats = await _stats.GetAsync();
         var model = new DashboardViewModel
         {
             CategoryCount = await _categories.CountAsync(),
@@ -52,10 +56,10 @@ public class DashboardController : AdminControllerBase
             ActiveExamCount = await _exams.CountAsync(e => e.IsActive),
             QuestionCount = await _questions.CountAsync(),
             RecentExams = _mapper.Map<List<ExamViewModel>>(await _exams.GetRecentAsync(5)),
-            StudentCount = await _users.CountInRoleAsync(AppRoles.Ogrenci),
-            AttemptCount = await _attempts.CountAsync(),
-            InProgressStudentCount = await _attempts.CountStudentsInProgressAsync(_clock.GetUtcNow().UtcDateTime),
-            AveragePercentage = await _attempts.GetOverallAveragePercentageAsync(),
+            StudentCount = stats.StudentCount,
+            AttemptCount = stats.AttemptCount,
+            InProgressStudentCount = stats.InProgressStudentCount,
+            AveragePercentage = stats.AveragePercentage,
             RecentSubmissions = _mapper.Map<List<AdminResultItemViewModel>>(await _attempts.GetRecentSubmittedAsync(8)),
             RecentStudents = _mapper.Map<List<RecentStudentViewModel>>(await _users.GetRecentInRoleAsync(AppRoles.Ogrenci, 6))
         };

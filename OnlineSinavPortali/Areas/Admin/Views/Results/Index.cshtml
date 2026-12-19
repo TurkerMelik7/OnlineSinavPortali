@@ -59,10 +59,11 @@
                         <th class="text-end">Detay</th>
                     </tr>
                 </thead>
-                <tbody>
+                @* Filtresiz ve 1. sayfadaysa yeni teslimler admin-live.js ile en üste eklenir *@
+                <tbody id="resultsBody" data-live="@((Model.Pager.Page == 1 && !hasFilter) ? "true" : "false")" data-page-size="@Model.Pager.PageSize">
                     @foreach (var r in Model.Items)
                     {
-                        <tr>
+                        <tr data-attempt-id="@r.AttemptId">
                             <td class="ap-cell-title"><a class="ap-link-plain" asp-controller="Users" asp-action="Details" asp-route-id="@r.UserId">@r.StudentName</a><span class="ap-cell-sub">@r.UserName</span></td>
                             <td>@r.ExamTitle<span class="ap-cell-sub">@(r.CategoryName ?? "-")</span></td>
                             <td class="text-center text-nowrap">@(r.IsSubmitted ? $"{r.Score} / {r.TotalPoints}" : "-")</td>

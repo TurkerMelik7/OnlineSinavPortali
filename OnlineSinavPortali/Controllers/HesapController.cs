@@ -18,11 +18,13 @@ public class HesapController : Controller
     private readonly SignInManager<AppUser> _signInManager;
     private readonly ILoginService _login;
     private readonly IMapper _mapper;
+    private readonly IExamEventNotifier _notifier;
     private readonly ILogger<HesapController> _logger;
 
     public HesapController(UserManager<AppUser> users, SignInManager<AppUser> signInManager,
-        ILoginService login, IMapper mapper, ILogger<HesapController> logger)
+        ILoginService login, IMapper mapper, IExamEventNotifier notifier, ILogger<HesapController> logger)
     {
+        _notifier = notifier;
         _users = users;
         _signInManager = signInManager;
         _login = login;
@@ -71,6 +73,10 @@ public class HesapController : Controller
 
         await _signInManager.SignInAsync(user, isPersistent: false);
         _logger.LogInformation("Yeni öğrenci kaydı. Kullanıcı Id: {UserId}", user.Id);
+
+        // Yönetici paneline canlı bildirim (hata kayıt akışını bozmaz).
+        try { await _notifier.StudentRegisteredAsync(user); }
+        catch (Exception ex) { _logger.LogError(ex, "Öğrenci kaydı bildirilemedi."); }
 
         TempData["Success"] = $"Hoş geldiniz, {user.FullName}! Kaydınız tamamlandı.";
         return RedirectToAction("Index", "Sinavlar");

@@ -748,3 +748,63 @@ select.ap-input { appearance: auto; }
 .ap-list li:last-child { border-bottom: 0; }
 
 [hidden] { display: none !important; }
+
+/* ==========================================================
+   Adım 6: canlı güncelleme (SignalR)
+   ========================================================== */
+
+/* Üst bardaki bağlantı rozeti */
+.ap-live { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .75rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.ap-live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ap-live.is-live { background: var(--ap-green-soft); color: #0f7d4f; border-color: #bfe8d4; }
+.ap-live.is-live .ap-live-dot { animation: ap-live-pulse 1.8s ease-out infinite; }
+.ap-live.is-connecting { background: var(--ap-amber-soft); color: #9a6600; border-color: #f3dca6; }
+.ap-live.is-connecting .ap-live-dot { animation: ap-live-blink 1s steps(2, start) infinite; }
+.ap-live.is-off { background: #fdecec; color: #b83a3a; border-color: #f6caca; }
+@media (max-width: 575.98px) { .ap-live-text { display: none; } .ap-live { padding: .5rem; } }
+@keyframes ap-live-pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,104,.5); } 100% { box-shadow: 0 0 0 8px rgba(22,163,104,0); } }
+@keyframes ap-live-blink { to { visibility: hidden; } }
+
+/* Sağ alttaki canlı bildirimler (en fazla birkaç tane, üst üste binmez) */
+.ap-live-toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 1090; display: flex; flex-direction: column; gap: .5rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; }
+.ap-live-toast { pointer-events: auto; display: flex; gap: .65rem; align-items: flex-start; padding: .75rem .95rem; border-radius: 12px; font-size: .88rem; background: #fff; color: var(--ap-text); border: 1px solid var(--ap-border); border-left: 4px solid var(--ap-blue); box-shadow: 0 12px 30px rgba(12, 35, 80, .18); animation: ap-toast-in .2s ease; overflow-wrap: anywhere; }
+.ap-live-toast.is-success { border-left-color: var(--ap-green); }
+.ap-live-toast.is-danger { border-left-color: #e5675f; }
+.ap-live-toast.is-warn { border-left-color: var(--ap-amber); }
+.ap-live-toast.is-leaving { opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease; }
+.ap-live-toast .ap-icon { flex: 0 0 auto; margin-top: .1rem; color: var(--ap-muted); }
+
+/* Dashboard canlı akış */
+.ap-feed { list-style: none; margin: 0; padding: 0; }
+.ap-feed li { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 1.35rem; border-bottom: 1px solid var(--ap-border); animation: ap-feed-in .35s ease; }
+.ap-feed li:last-child { border-bottom: 0; }
+.ap-feed-icon { flex: 0 0 auto; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--ap-blue-soft); color: var(--ap-blue); }
+.ap-feed-icon.is-green { background: var(--ap-green-soft); color: #0f7d4f; }
+.ap-feed-icon.is-red { background: #fdecec; color: #b83a3a; }
+.ap-feed-icon.is-amber { background: var(--ap-amber-soft); color: #9a6600; }
+.ap-feed-icon.is-violet { background: var(--ap-violet-soft); color: #5b34c4; }
+.ap-feed-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ap-feed-time { flex: 0 0 auto; font-size: .78rem; color: var(--ap-muted); font-variant-numeric: tabular-nums; }
+@keyframes ap-feed-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* Değişen sayaç kartı vurgusu */
+.ap-stat.is-flash { animation: ap-stat-flash 1.2s ease; }
+@keyframes ap-stat-flash { 0% { box-shadow: 0 0 0 0 rgba(47,111,237,.55); transform: translateY(-2px); } 100% { box-shadow: var(--ap-shadow); transform: none; } }
+.ap-table tbody tr.is-new { animation: ap-row-new 1.8s ease; }
+@keyframes ap-row-new { 0% { background: #e8f0ff; } 100% { background: transparent; } }
+
+/* Canlı izleme tablosu */
+.ap-meter { display: flex; align-items: center; gap: .6rem; }
+.ap-meter-track { flex: 1 1 auto; height: 10px; border-radius: 999px; background: #eef1f8; overflow: hidden; min-width: 90px; }
+.ap-meter-fill { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--ap-blue); transition: width .4s ease; }
+.ap-meter-text { flex: 0 0 auto; font-size: .8rem; color: var(--ap-muted); font-variant-numeric: tabular-nums; min-width: 3.2rem; text-align: right; }
+.ap-countdown { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ap-navy-800); }
+.ap-countdown.is-warn { color: #c77700; }
+.ap-countdown.is-danger { color: #d64545; }
+.ap-table tbody tr.is-done { background: var(--ap-green-soft); }
+.ap-table tbody tr.is-done .ap-meter-text { color: #0f7d4f; font-weight: 700; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ap-live-dot, .ap-stat.is-flash, .ap-table tbody tr.is-new, .ap-feed li, .ap-live-toast { animation: none !important; }
+    .ap-meter-fill { transition: none; }
+}

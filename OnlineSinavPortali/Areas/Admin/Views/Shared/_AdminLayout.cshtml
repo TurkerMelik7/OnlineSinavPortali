@@ -72,6 +72,10 @@
                        asp-area="Admin" asp-controller="Results" asp-action="Index">
                         <svg class="ap-icon"><use href="#i-chart" /></svg><span>Sınav Sonuçları</span>
                     </a>
+                    <a class="ap-link @(controller == "Live" ? "is-active" : "")"
+                       asp-area="Admin" asp-controller="Live" asp-action="Index">
+                        <svg class="ap-icon"><use href="#i-pulse" /></svg><span>Canlı İzleme</span>
+                    </a>
                 </nav>
 
                 <div class="ap-nav-title mt-auto">Oturum</div>
@@ -99,6 +103,10 @@
                         <p>@subtitle</p>
                     }
                 </div>
+                @* Canlı bağlantı durumu (admin-live.js günceller): Canlı / Yeniden bağlanıyor / Bağlantı yok *@
+                <span id="liveBadge" class="ap-live is-connecting" data-hub-url="@Url.Content("~/hubs/admin")" data-base="@Url.Content("~/")" role="status" aria-live="polite" title="Canlı güncelleme bağlantısı">
+                    <span class="ap-live-dot"></span><span class="ap-live-text">Bağlanıyor…</span>
+                </span>
                 <div class="ap-user" title="@User.Identity?.Name">
                     <span class="ap-avatar">@(fullName.Length > 0 ? fullName[..1].ToUpper(new CultureInfo("tr-TR")) : "?")</span>
                     <span class="ap-user-name d-none d-md-inline">@fullName</span>
@@ -126,6 +134,9 @@
     <!-- AJAX işlemlerinin bildirimleri (admin.js doldurur) -->
     <div id="toastArea" class="ap-toast-area" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Canlı olay bildirimleri: sağ altta, üst üste binmeden (admin-live.js doldurur) -->
+    <div id="liveToastArea" class="ap-live-toasts" aria-live="polite" aria-atomic="false"></div>
+
     <!-- Silme onay penceresi (tüm yönetim sayfalarında ortak) -->
     <div class="modal fade ap-modal" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -148,6 +159,9 @@
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
+    @* SignalR istemcisi yalnızca yönetim panelinde yüklenir (öğrenci arayüzünde yoktur). *@
+    <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
+    <script src="~/js/admin-live.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

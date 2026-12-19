@@ -16,6 +16,11 @@ public record ExamAttemptSummary(int SubmittedCount, double AveragePercentage, i
     public double PassRate => SubmittedCount == 0 ? 0 : Math.Round(PassedCount * 100d / SubmittedCount, 1);
 }
 
+/// <summary>Devam eden bir deneme satırı (Canlı İzleme): öğrenci, sınav, süre ve ilerleme.</summary>
+public record InProgressRow(
+    int AttemptId, string UserId, string StudentName, string UserName,
+    int ExamId, string ExamTitle, DateTime StartedAt, DateTime Deadline, int TotalQuestions, int Answered);
+
 public interface IExamAttemptRepository : IRepository<ExamAttempt>
 {
     /// <summary>Öğrencinin tüm denemeleri (sınav ve kategorisiyle), en yeni önce.</summary>
@@ -73,6 +78,12 @@ public interface IExamAttemptRepository : IRepository<ExamAttempt>
     /// <summary>En son teslim edilen denemeler (öğrenci ve sınavıyla).</summary>
     Task<List<ExamAttempt>> GetRecentSubmittedAsync(int count);
 
+    /// <summary>Devam eden (teslim edilmemiş, süresi dolmamış) denemeler ilerlemesiyle, en yeni önce.</summary>
+    Task<List<InProgressRow>> GetInProgressRowsAsync(DateTime nowUtc);
+
+    /// <summary>Denemenin cevaplanan ve toplam soru sayısı (deneme yoksa 0, 0).</summary>
+    Task<(int Answered, int Total)> GetProgressAsync(int attemptId);
+
     /// <summary>Şu an sınavda olan (teslim edilmemiş, süresi dolmamış) farklı öğrenci sayısı.</summary>
     Task<int> CountStudentsInProgressAsync(DateTime nowUtc);
 }
@@ -113,6 +124,7 @@ public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemp
     public Task<ExamAttempt?> GetWithAnswersAsync(int id) =>
         _set.Include(a => a.Answers)
             .Include(a => a.User)
+            .Include(a => a.Exam).ThenInclude(e => e!.Category)
             .Include(a => a.Exam).ThenInclude(e => e!.Questions).ThenInclude(q => q.Options)
             .AsSplitQuery()
             .FirstOrDefaultAsync(a => a.Id == id);
@@ -241,4 +253,23 @@ public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemp
 
     public Task<int> CountStudentsInProgressAsync(DateTime nowUtc) =>
         _set.Where(a => a.SubmittedAt == null && a.Deadline > nowUtc).Select(a => a.UserId).Distinct().CountAsync();
+
+    public Task<List<InProgressRow>> GetInProgressRowsAsync(DateTime nowUtc) =>
+        _set.AsNoTracking()
+            .Where(a => a.SubmittedAt == null && a.Deadline > nowUtc)
+            .OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id)
+            .Select(a => new InProgressRow(
+                a.Id, a.UserId, a.User!.FullName, a.User.UserName ?? string.Empty,
+                a.ExamId, a.Exam!.Title, a.StartedAt, a.Deadline,
+                a.Exam.Questions.Count, a.Answers.Count(x => x.SelectedOptionId != null)))
+            .ToListAsync();
+
+    public async Task<(int Answered, int Total)> GetProgressAsync(int attemptId)
+    {
+        var row = await _set.AsNoTracking()
+            .Where(a => a.Id == attemptId)
+            .Select(a => new { Total = a.Exam!.Questions.Count, Answered = a.Answers.Count(x => x.SelectedOptionId != null) })
+            .FirstOrDefaultAsync();
+        return row is null ? (0, 0) : (row.Answered, row.Total);
+    }
 }
