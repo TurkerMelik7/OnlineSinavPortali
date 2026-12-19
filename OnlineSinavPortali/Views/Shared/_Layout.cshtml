@@ -134,7 +134,13 @@
                     </ul>
                 </div>
             </div>
-            <div class="sp-footer-bottom">&copy; @OnlineSinavPortali.Helpers.TimeHelper.NowInTurkey().Year Online Sınav Portalı. Tüm hakları saklıdır.</div>
+            <div class="sp-footer-bottom">
+                <span>&copy; @OnlineSinavPortali.Helpers.TimeHelper.NowInTurkey().Year Online Sınav Portalı. Tüm hakları saklıdır.</span>
+                <span class="sp-footer-legal">
+                    <a asp-controller="Sayfa" asp-action="KullanimKosullari">Kullanım Koşulları</a>
+                    <a asp-controller="Sayfa" asp-action="Gizlilik">Gizlilik Politikası</a>
+                </span>
+            </div>
         </div>
     </footer>
 

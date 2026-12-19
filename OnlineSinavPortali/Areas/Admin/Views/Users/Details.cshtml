@@ -18,7 +18,7 @@
         <div><dt>Ad Soyad</dt><dd>@u.FullName</dd></div>
         <div><dt>Kullanıcı Adı</dt><dd>@u.UserName</dd></div>
         <div><dt>E-posta</dt><dd>@u.Email</dd></div>
-        <div><dt>Roller</dt><dd><div class="ap-roles">@foreach (var r in u.Roles) { <span class="ap-badge is-role">@r</span> }</div></dd></div>
+        <div><dt>Roller</dt><dd><div class="ap-roles">@foreach (var r in u.Roles) { <span class="ap-badge is-role">@RoleDisplay.Name(r)</span> }</div></dd></div>
         <div><dt>Durum</dt><dd><span class="ap-badge @(u.IsActive ? "is-on" : "is-off")">@(u.IsActive ? "Aktif" : "Pasif")</span></dd></div>
         <div><dt>Kayıt Tarihi</dt><dd>@u.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd></div>
     </dl>

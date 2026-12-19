@@ -7,8 +7,40 @@ namespace OnlineSinavPortali.Repositories;
 /// <summary>Sonuç listesi durum filtresi. Submitted = süre dolmadan teslim; AutoSubmitted = süre dolduğu için otomatik kapanan.</summary>
 public enum AttemptStatusFilter { All, InProgress, Submitted, AutoSubmitted }
 
-/// <summary>Yönetici sonuç araması: sınav, öğrenci (ad, kullanıcı adı, e-posta) ve durum.</summary>
-public record AttemptSearchCriteria(int? ExamId, string? Query, AttemptStatusFilter Status, int Page = 1, int PageSize = 20);
+/// <summary>Sonuç listesi sıralama anahtarı. Student/Exam: ada göre; Score: başarı yüzdesine göre.</summary>
+public enum AttemptSort { Started, Student, Exam, Score, Submitted }
+
+/// <summary>
+/// Yönetici sonuç araması: sınav, öğrenci (ad, kullanıcı adı, e-posta), durum ve sıralama.
+/// Varsayılan sıralama: başlama zamanı, en yeni üstte.
+/// </summary>
+public record AttemptSearchCriteria(int? ExamId, string? Query, AttemptStatusFilter Status, int Page = 1, int PageSize = 20,
+    AttemptSort Sort = AttemptSort.Started, bool Descending = true);
+
+/// <summary>
+/// Bir öğrencinin (filtrelenmiş) denemeleri ve özeti. Ortalama ve geçti/kaldı yalnızca teslim edilmiş denemelerden hesaplanır;
+/// devam edenler (<see cref="InProgressCount"/>) ayrıca sayılır. <see cref="Attempts"/> en yeni önce sıralıdır.
+/// </summary>
+public record StudentResultGroup(
+    string UserId, string FullName, string? UserName, List<ExamAttempt> Attempts)
+{
+    public int ExamCount => Attempts.Select(a => a.ExamId).Distinct().Count();
+    public int SubmittedCount => Attempts.Count(a => a.SubmittedAt != null);
+    public int InProgressCount => Attempts.Count(a => a.SubmittedAt == null);
+    public int PassedCount => Attempts.Count(a => a.SubmittedAt != null && a.IsPassed);
+    public int FailedCount => Attempts.Count(a => a.SubmittedAt != null && !a.IsPassed);
+
+    public double AveragePercentage
+    {
+        get
+        {
+            var submitted = Attempts.Where(a => a.SubmittedAt != null).ToList();
+            return submitted.Count == 0
+                ? 0
+                : Math.Round(submitted.Average(a => a.TotalPoints == 0 ? 0.0 : a.Score * 100.0 / a.TotalPoints), 1);
+        }
+    }
+}
 
 /// <summary>Bir sınavın teslim edilmiş denemelerinin özeti.</summary>
 public record ExamAttemptSummary(int SubmittedCount, double AveragePercentage, int PassedCount)
@@ -62,6 +94,12 @@ public interface IExamAttemptRepository : IRepository<ExamAttempt>
 
     /// <summary>Sonuç listesi (öğrenci, sınav ve kategorisiyle), en yeni önce, sayfalı.</summary>
     Task<PagedResult<ExamAttempt>> SearchAsync(AttemptSearchCriteria criteria);
+
+    /// <summary>
+    /// Aynı filtreyle sonuçları öğrenciye göre gruplar; sayfalama öğrenci (grup) bazındadır (PageSize = sayfadaki öğrenci sayısı).
+    /// Öğrenciler ada göre sıralanır, her öğrencinin denemeleri en yeni önce gelir.
+    /// </summary>
+    Task<PagedResult<StudentResultGroup>> SearchByStudentAsync(AttemptSearchCriteria criteria);
 
     /// <summary>Aynı filtreyle tüm sonuçlar (CSV dışa aktarma için; sayfalama yok).</summary>
     Task<List<ExamAttempt>> SearchAllAsync(AttemptSearchCriteria criteria);
@@ -173,12 +211,10 @@ public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemp
 
     // ---------- Yönetici ----------
 
-    private IQueryable<ExamAttempt> Filter(AttemptSearchCriteria c)
+    // Yalnızca filtre (Include/sıralama yok): öğrenci grupları ve sayım için.
+    private IQueryable<ExamAttempt> FilterCore(AttemptSearchCriteria c)
     {
-        var query = _set.AsNoTracking()
-            .Include(a => a.User)
-            .Include(a => a.Exam).ThenInclude(e => e!.Category)
-            .AsQueryable();
+        var query = _set.AsNoTracking().AsQueryable();
 
         if (c.ExamId.HasValue)
             query = query.Where(a => a.ExamId == c.ExamId.Value);
@@ -191,15 +227,66 @@ public class ExamAttemptRepository : GenericRepository<ExamAttempt>, IExamAttemp
                                      || (a.User.Email != null && a.User.Email.Contains(term)));
         }
 
-        query = c.Status switch
+        return c.Status switch
         {
             AttemptStatusFilter.InProgress => query.Where(a => a.SubmittedAt == null),
             AttemptStatusFilter.Submitted => query.Where(a => a.SubmittedAt != null && a.SubmittedAt < a.Deadline),
             AttemptStatusFilter.AutoSubmitted => query.Where(a => a.SubmittedAt != null && a.SubmittedAt >= a.Deadline),
             _ => query
         };
+    }
 
-        return query.OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id);
+    private IQueryable<ExamAttempt> Filter(AttemptSearchCriteria c) =>
+        Sort(FilterCore(c)
+            .Include(a => a.User)
+            .Include(a => a.Exam).ThenInclude(e => e!.Category), c);
+
+    // Her sıralamanın sonuna Id eklenir: sayfalar arasında kararlı sıra.
+    private static IQueryable<ExamAttempt> Sort(IQueryable<ExamAttempt> q, AttemptSearchCriteria c)
+    {
+        var desc = c.Descending;
+        return c.Sort switch
+        {
+            AttemptSort.Student => (desc ? q.OrderByDescending(a => a.User!.FullName) : q.OrderBy(a => a.User!.FullName))
+                .ThenByDescending(a => a.StartedAt).ThenByDescending(a => a.Id),
+            AttemptSort.Exam => (desc ? q.OrderByDescending(a => a.Exam!.Title) : q.OrderBy(a => a.Exam!.Title))
+                .ThenByDescending(a => a.StartedAt).ThenByDescending(a => a.Id),
+            AttemptSort.Score => (desc
+                    ? q.OrderByDescending(a => a.TotalPoints == 0 ? 0.0 : a.Score * 100.0 / a.TotalPoints)
+                    : q.OrderBy(a => a.TotalPoints == 0 ? 0.0 : a.Score * 100.0 / a.TotalPoints))
+                .ThenByDescending(a => a.StartedAt).ThenByDescending(a => a.Id),
+            AttemptSort.Submitted => (desc ? q.OrderByDescending(a => a.SubmittedAt) : q.OrderBy(a => a.SubmittedAt))
+                .ThenByDescending(a => a.Id),
+            _ => desc
+                ? q.OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id)
+                : q.OrderBy(a => a.StartedAt).ThenBy(a => a.Id)
+        };
+    }
+
+    public async Task<PagedResult<StudentResultGroup>> SearchByStudentAsync(AttemptSearchCriteria c)
+    {
+        var students = FilterCore(c).Select(a => new { a.UserId, a.User!.FullName }).Distinct();
+        var total = await students.CountAsync();
+        var page = Math.Max(1, c.Page);
+
+        var pageStudents = await students
+            .OrderBy(s => s.FullName).ThenBy(s => s.UserId)
+            .Skip((page - 1) * c.PageSize).Take(c.PageSize)
+            .ToListAsync();
+
+        var ids = pageStudents.Select(s => s.UserId).ToList();
+        var attempts = await FilterCore(c)
+            .Include(a => a.User)
+            .Include(a => a.Exam).ThenInclude(e => e!.Category)
+            .Where(a => ids.Contains(a.UserId))
+            .OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id)
+            .ToListAsync();
+
+        var byUser = attempts.ToLookup(a => a.UserId);
+        var groups = pageStudents
+            .Select(s => new StudentResultGroup(s.UserId, s.FullName, byUser[s.UserId].First().User?.UserName, byUser[s.UserId].ToList()))
+            .ToList();
+        return new PagedResult<StudentResultGroup>(groups, total, page, c.PageSize);
     }
 
     public async Task<PagedResult<ExamAttempt>> SearchAsync(AttemptSearchCriteria c)

@@ -85,9 +85,9 @@ public class UserManagementService : IUserManagementService
         if (losesAdmin)
         {
             if (user.Id == actingUserId)
-                return OperationResult.Fail("Kendi Admin rolünüzü kaldıramazsınız.");
+                return OperationResult.Fail("Kendi Yönetici rolünüzü kaldıramazsınız.");
             if (user.IsActive && await _userRepository.CountActiveInRoleAsync(AppRoles.Admin) <= 1)
-                return OperationResult.Fail("Sistemdeki son aktif yöneticinin Admin rolü kaldırılamaz.");
+                return OperationResult.Fail("Sistemdeki son aktif yöneticinin Yönetici rolü kaldırılamaz.");
         }
 
         user.FullName = fullName.Trim();

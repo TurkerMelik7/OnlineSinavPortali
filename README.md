@@ -1,32 +1,80 @@
 # Online Sınav Portalı
 
-Üniversite dersi için geliştirilen, **ASP.NET Core MVC** tabanlı bir online sınav yönetim uygulamasıdır.
-Bu sürüm **ara sınav kapsamını** içerir: yöneticinin giriş yapıp kategori, sınav ve soru yönettiği yönetim paneli.
+Üniversite dersi (**İnternet Programcılığı I**) için geliştirilen, **ASP.NET Core MVC** tabanlı bir online sınav uygulamasıdır.
+İki ayrı arayüzden oluşur: öğrencilerin sınava girdiği **herkese açık site** (`/`) ve yöneticilerin kategori, sınav, soru,
+kullanıcı ve sonuçları yönettiği **yönetim paneli** (`/Admin`). Ara sınav kapsamı yönetim paneliydi; final kapsamında öğrenci
+arayüzü, ASP.NET Identity + rol sistemi ve SignalR ile canlı izleme eklendi.
 
-> Kullanıcı (öğrenci) paneli, SignalR, ASP.NET Identity ve rol yönetimi **final kapsamındadır**; bu sürümde yoktur.
+## İçindekiler
+
+1. [Ödev iş paketleri ve karşılıkları](#ödev-iş-paketleri-ve-karşılıkları)
+2. [Özellikler](#özellikler)
+3. [Teknolojiler](#teknolojiler)
+4. [Veritabanı şeması](#veritabanı-şeması)
+5. [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
+6. [Güvenlik özeti](#güvenlik-özeti)
+7. [Proje yapısı](#proje-yapısı)
+8. [Testler](#testler)
+9. [Ekran Görüntüleri](#ekran-görüntüleri)
+
+## Ödev iş paketleri ve karşılıkları
+
+| İş paketi | Karşılığı | Dosya / sayfa |
+|---|---|---|
+| **Ara sınav** — Yönetim paneli, giriş | Yönetici girişi, çıkış, oturum | `Areas/Admin/Controllers/AccountController.cs`, `/Admin/Account/Login` |
+| Ara sınav — Kategori yönetimi | Listele / ekle / düzenle / sil | `Areas/Admin/Controllers/CategoriesController.cs`, `/Admin/Categories` |
+| Ara sınav — Sınav yönetimi | Süre, tarih aralığı, geçme notu, karıştırma, aktif/pasif (AJAX) | `Areas/Admin/Controllers/ExamsController.cs`, `/Admin/Exams` |
+| Ara sınav — Soru yönetimi | 5 seçenekli, tek doğru cevaplı sorular | `Areas/Admin/Controllers/QuestionsController.cs`, `/Admin/Questions` |
+| Ara sınav — Dashboard | Gerçek verilerle özet kartlar ve son kayıtlar | `Areas/Admin/Controllers/DashboardController.cs`, `/Admin` |
+| Ara sınav — Code-First + Repository | Model, `DbContext`, migration'lar, genel/özel repository | `Models/`, `Data/`, `Migrations/`, `Repositories/` |
+| **Final** — İki ayrı arayüz | Öğrenci sitesi (`_Layout`) ve yönetim paneli (`_AdminLayout`) | `Views/Shared/_Layout.cshtml`, `Areas/Admin/Views/Shared/_AdminLayout.cshtml` |
+| Final — Üyelik (kayıt/giriş/profil) | Kayıt, giriş, profil, parola değiştirme, çıkış | `Controllers/HesapController.cs`, `/Hesap/*` |
+| Final — ASP.NET Identity + roller | `AppUser`, roller `Admin` / `Ogrenci`, rol ve kullanıcı yönetimi | `Models/AppUser.cs`, `Data/`, `Areas/Admin/Controllers/{Users,Roles}Controller.cs` |
+| Final — Cookie / oturum | `OnlineSinavPortali.Auth` çerezi, kayan süre, güvenlik damgası kontrolü | `Program.cs` |
+| Final — Öğrenci sınav akışı | Listeleme, detay, başlama, çözme, teslim, sonuç, Sınavlarım | `Controllers/{Sinavlar,Sinav,Sinavlarim}Controller.cs`, `Views/Sinav*` |
+| Final — SignalR (yönetici panelinde) | Canlı bildirim, canlı akış, canlı sonuç satırı | `Hubs/`, `Services/SignalRExamEventNotifier.cs`, `wwwroot/js/admin-live.js`, `/Admin/Live` |
+| Final — AJAX (en az bir yerde) | Sınav durumu değiştirme, kullanıcı durumu, cevap kaydetme, canlı arayüz | `wwwroot/js/admin.js`, `wwwroot/js/exam.js` |
+| Final — Bootstrap 4+ | Bootstrap 5 (duyarlı/mobil uyumlu) | `wwwroot/lib/bootstrap`, `wwwroot/css/{site,admin}.css` |
+| Final — Rol bazlı yetkilendirme | `[Authorize(Roles = ...)]`, erişim reddedildi sayfaları | `AdminControllerBase.cs`, `/Admin/Account/AccessDenied`, `/Hesap/YetkiYok` |
+
+## Özellikler
+
+### Öğrenci tarafı (`/`)
+- Ana sayfa, kategori ve arama ile **sınav listesi** (açık / yakında / süresi dolmuş durumları), sınav detayı.
+- Üyelik: kayıt (kullanım koşulları onayı), giriş, profil düzenleme, parola değiştirme.
+- **Sınav çözme:** geri sayım sayacı, soru gezinme paneli (cevaplanan/boş), cevapların AJAX ile kaydı, teslim onayı.
+- **Otomatik teslim:** süre dolunca sınav sunucu tarafında da kapanır ve otomatik teslim edilir; sayfa kapatılsa bile süre işler.
+- **Sonuç sayfası:** puan, doğru/yanlış/boş sayısı, geçti/kaldı, doğru cevaplarla inceleme ve **PDF / yazdır** çıktısı.
+- **Sınavlarım:** girilen sınavlar, puan ve sonuç durumları, otomatik teslim notu.
+- Kullanım Koşulları ve Gizlilik Politikası sayfaları (`/Sayfa/KullanimKosullari`, `/Sayfa/Gizlilik`).
+
+### Yönetici tarafı (`/Admin`)
+- Dashboard: toplam sayılar, son sınavlar ve sınav/deneme istatistikleri.
+- Kategori / sınav / soru yönetimi; sınavda **tarih aralığı, geçme notu, soru ve seçenek karıştırma**.
+- **Kullanıcı yönetimi:** listele/ara/filtrele, oluştur, düzenle, aktif/pasif yap, rol ata, parola sıfırla (son aktif yönetici korunur).
+- **Rol yönetimi:** özel rol oluştur/düzenle/sil; sistem rolleri (Yönetici, Öğrenci) korunur.
+- **Sonuçlar:** "Zamana göre" (sütun başlıklarından sıralama) ve "Öğrenciye göre" (açılır/kapanır öğrenci grupları, özet istatistikli) görünümler, filtreler, deneme ayrıntısı, **CSV dışa aktarma** (Excel uyumlu, formül enjeksiyonuna karşı kaçışlı).
+- **Sınav istatistikleri:** ortalama, geçme oranı, puan dağılımı, soru bazlı doğru oranı.
+- **Canlı izleme (SignalR):** yeni kayıt / sınav başlatma / teslim bildirimleri, ilerleme çubukları, canlı akış, bağlantı rozeti.
+
+### Market tarzı sınav özellikleri
+Tarih aralığı (başlangıç–bitiş), geçme notu, soru/seçenek karıştırma (öğrenciye özgü ve kalıcı sıra), otomatik teslim,
+PDF/yazdır çıktısı, CSV dışa aktarma, istatistikler ve canlı izleme.
 
 ## Teknolojiler
 
 | Alan | Teknoloji |
 |---|---|
 | Çatı | ASP.NET Core MVC (.NET 10), Areas |
-| Veritabanı | SQL Server 2025 Express (`localhost\SQLEXPRESS`) |
-| ORM | Entity Framework Core 10, Code-First + Migration |
-| Mimari | Repository Pattern (genel + özel repository'ler), ViewModel'ler |
+| Veritabanı | SQL Server Express (`localhost\SQLEXPRESS`) |
+| ORM | Entity Framework Core 10, **Code-First** + Migration |
+| Mimari | **Repository Pattern** (genel + özel repository'ler) + **servis katmanı**, ViewModel'ler |
+| Kimlik | **ASP.NET Identity** + roller, **cookie** kimlik doğrulama |
+| Gerçek zamanlı | **SignalR** (yönetici paneli) |
+| AJAX | Fetch API |
+| Nesne eşleme | AutoMapper 17 (`Mappings/MappingProfile.cs`) |
 | Arayüz | Bootstrap 5, Razor, satır içi SVG ikonlar |
-| Kimlik doğrulama | ASP.NET Identity (AppUser, roller: Admin / Ogrenci) + cookie oturumu |
-| AJAX | Fetch API (sınav aktif/pasif durumu) |
-| Nesne eşleme | AutoMapper 17 (entity ↔ ViewModel, `Mappings/MappingProfile.cs`) |
-| Test | xUnit |
-
-## Özellikler
-
-- **Yönetici girişi:** kullanıcı adı + parola, çıkış (POST + antiforgery), oturum süresi 30 dakika, "beni hatırla" 7 gün.
-- **Kategori yönetimi:** listeleme, ekleme, düzenleme, silme. Bağlı sınavı olan kategori silinemez.
-- **Sınav yönetimi:** listeleme, kategoriye göre filtre, oluşturma, düzenleme, silme, süre belirleme, aktif/pasif yapma (AJAX ile sayfa yenilenmeden).
-- **Soru yönetimi:** sınava bağlı soruları listeleme, ekleme, düzenleme, silme; 5 seçenekli çoktan seçmeli sorular, soru puanı ve **tek doğru cevap** kuralı.
-- **Dashboard:** toplam kategori, toplam sınav, aktif sınav, toplam soru ve son eklenen sınavlar (veritabanından gerçek veri).
-- Silme işlemlerinde onay penceresi, Türkçe başarı/hata bildirimleri, mobil uyumlu menü ve sayfalar.
+| Test | xUnit (Sqlite in-memory) |
 
 ### AutoMapper lisans anahtarı
 
@@ -40,99 +88,97 @@ dotnet user-secrets set "AutoMapper:LicenseKey" "<anahtar>" --project OnlineSina
 
 (veya `AutoMapper__LicenseKey` ortam değişkeni).
 
-## Veritabanı
+## Veritabanı şeması
 
-Tablolar: Identity tabloları (`AspNetUsers`, `AspNetRoles`, ...), `Categories`, `Exams`, `Questions`, `Options` (+ `__EFMigrationsHistory`).
+Tablolar: Identity tabloları (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, ...), `Categories`, `Exams`, `Questions`,
+`Options`, `ExamAttempts`, `AttemptAnswers` (+ `__EFMigrationsHistory`).
 
 ```
 Category 1 ──< Exam 1 ──< Question 1 ──< Option
+                  │
+AspNetUsers 1 ──< ExamAttempt >── 1 Exam
+                  │
+                  └──< AttemptAnswer >── 1 Question   (SelectedOptionId → Option, boş olabilir)
 ```
 
-- Kategori silinirken bağlı sınav varsa veritabanı da engeller (`Restrict`).
-- Sınav silinirse soruları, soru silinirse seçenekleri de silinir (`Cascade`).
-- **Tek doğru cevap kuralı üç katmanda korunur:** formdaki radyo düğmesi, `QuestionViewModel` doğrulaması ve `Options` tablosundaki filtreli benzersiz indeks (`UX_Option_Question_SingleCorrect`, `WHERE IsCorrect = 1`).
-- Sınav süresi (1–600) ve soru puanı (1–100) için `CHECK` kısıtları vardır.
+| Tablo | Önemli alanlar |
+|---|---|
+| `Categories` | `Name` (benzersiz) |
+| `Exams` | `Title`, `DurationMinutes`, `IsActive`, `StartDate`, `EndDate`, `PassingScore`, `ShuffleQuestions`, `ShuffleOptions`, `CategoryId` |
+| `Questions` | `Text`, `Points`, `Order`, `ExamId` |
+| `Options` | `Text`, `IsCorrect`, `QuestionId` |
+| `ExamAttempts` | `UserId`, `ExamId`, `StartedAt`, `Deadline`, `SubmittedAt`, `Score`, `TotalPoints`, `CorrectCount`, `WrongCount`, `EmptyCount`, `IsPassed`, `QuestionOrder` |
+| `AttemptAnswers` | `AttemptId`, `QuestionId`, `SelectedOptionId`, `AnsweredAt` |
+
+**Kısıtlar ve ilişkiler**
+- Kategori silinirken bağlı sınav varsa engellenir (`Restrict`); sınav silinirse soruları, soru silinirse seçenekleri silinir (`Cascade`).
+- Denemesi olan sınav/soru silinemez; denemesi olan sınavın geçme notu değiştirilemez (sonuçların tutarlılığı).
+- **Tek doğru cevap:** formdaki radyo düğmesi, ViewModel doğrulaması ve filtreli benzersiz indeks `UX_Option_Question_SingleCorrect` (`WHERE IsCorrect = 1`).
+- **Bir kullanıcı bir sınava bir kez girer:** benzersiz indeks `UX_ExamAttempt_User_Exam`; bir soruya tek cevap: `UX_AttemptAnswer_Attempt_Question`.
+- CHECK kısıtları: süre 1–600, puan 1–100, geçme notu 0–100, bitiş tarihi > başlangıç tarihi.
+- Tarihler veritabanında **UTC** tutulur, ekranda Türkiye saatine çevrilir (`Helpers/TimeHelper.cs`).
 
 ## Kurulum ve çalıştırma
 
-### Gereksinimler
-
-- .NET 10 SDK
-- SQL Server Express (örnek adı `SQLEXPRESS`; LocalDB kullanılmaz)
-- Git
-
-### Adımlar
+**Gereksinimler:** .NET 10 SDK, SQL Server Express (`localhost\SQLEXPRESS`; farklıysa `appsettings.json` içindeki bağlantı dizesini düzenleyin).
 
 ```powershell
-# 1) Depoyu indirin
-git clone <depo-adresi>
-cd OnlineSinavPortali
-
-# 2) Yerel araçları (dotnet-ef) geri yükleyin
+# 1) Yerel araçları (dotnet-ef) geri yükle
 dotnet tool restore
 
-# 3) Veritabanını oluşturun (OnlineSinavPortaliDB, tüm tablolar)
+# 2) Veritabanını oluştur / güncelle (migration'ları uygular)
 dotnet ef database update --project OnlineSinavPortali
 
-# 4) İlk yönetici hesabını oluşturun (aşağıya bakın)
+# 3) İlk yönetici hesabını oluştur (parola gizli sorulur; kodda/repoda parola yoktur)
 dotnet run --project OnlineSinavPortali -- create-admin
 
-# 5) Uygulamayı çalıştırın
-dotnet run --project OnlineSinavPortali --launch-profile http
+# 4) (İsteğe bağlı) Sunum için örnek veri ekle
+dotnet run --project OnlineSinavPortali -- seed-demo
+
+# 5) Uygulamayı çalıştır
+dotnet run --project OnlineSinavPortali
 ```
 
-Ardından tarayıcıda **http://localhost:5201/Admin** adresine gidin; giriş sayfasına yönlendirilirsiniz.
+Adresler (konsolda yazan portu kullanın): öğrenci sitesi `/`, yönetim paneli `/Admin`.
 
-### Bağlantı dizesi
-
-Varsayılan bağlantı `OnlineSinavPortali/appsettings.json` içindedir (Windows kimlik doğrulaması, parola içermez):
-
-```
-Server=localhost\SQLEXPRESS;Database=OnlineSinavPortaliDB;Trusted_Connection=True;TrustServerCertificate=True;
-```
-
-Farklı bir SQL Server kullanacaksanız dosyayı değiştirmek yerine ortam değişkeniyle geçersiz kılabilirsiniz:
-
-```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=...;Database=OnlineSinavPortaliDB;..."
-```
-
-## Yönetici hesabı nasıl oluşturulur?
-
-Kaynak kodda, veritabanı betiklerinde veya yapılandırmada **hazır yönetici parolası yoktur**. Hesap, terminalde etkileşimli bir komutla oluşturulur:
-
-```powershell
-dotnet run --project OnlineSinavPortali -- create-admin
-```
-
-Komut sırayla **kullanıcı adı**, **ad soyad**, **e-posta** ve **parola**yı (iki kez, ekrana yazılmadan) sorar. Kullanıcı Identity ile oluşturulur ve `Admin` rolü verilir; kullanıcı adı zaten varsa mevcut kullanıcıya Admin rolü eklemek teklif edilir.
-
-- Parola komut satırı argümanı olarak alınmaz; böylece terminal geçmişine düşmez.
-- Parola en az 8 karakter olmalı; rakam, küçük ve büyük harf içermelidir. E-posta ve kullanıcı adı benzersizdir.
-- Veritabanına parolanın kendisi değil, Identity'nin parola hash'i (PBKDF2) yazılır.
+### Örnek veri (`seed-demo`)
+Komut; 5 kategori, 8 sınav (58 soru; açık, "Yakında", süresi dolmuş ve pasif sınavlar, karıştırma açık olanlar), 8 demo öğrenci
+(`demo1` … `demo8`, e-posta `demoN@ornek.com`) ve son 2 haftaya yayılmış, teslim edilmiş (bir kısmı otomatik teslim) denemeler ekler.
+- **Tekrar çalıştırılabilir:** var olanı silmez/değiştirmez, kopya oluşturmaz; sonunda eklenenlerin özetini yazar.
+- Demo öğrencilerin ortak parolası komut çalışırken **gizli girilir**; kodda veya repoda yer almaz.
+- Puanlar uygulamanın gerçek puanlama servisiyle hesaplanır.
 
 ## Güvenlik özeti
 
-- Cookie: `HttpOnly`, `SameSite=Strict`, canlı ortamda `Secure`; güvenlik damgası 1 dakikada bir doğrulanır.
-- Tüm POST isteklerinde antiforgery belirteci zorunludur (AJAX isteği belirteci başlıkla gönderir).
-- Giriş sayfası dışındaki tüm yönetim denetleyicileri `[Authorize(Roles = "Admin")]` ile korunur; AJAX isteklerinde yetkisiz erişim `401` döner.
-- Giriş denemelerine hız sınırı: IP başına 5 dakikada 5 deneme; ayrıca 5 hatalı parola denemesinde hesap 10 dakika kilitlenir.
-- Hatalı girişte kullanıcı adının var olup olmadığı belli edilmez; loglara parola veya kullanıcı adı yazılmaz.
-- Çıktılar Razor tarafından HTML kodlanır (XSS koruması).
+- **Parolalar:** Identity ile hash'lenir; en az 8 karakter, rakam, küçük ve büyük harf; benzersiz e-posta.
+- **Hesap kilitleme:** 5 hatalı denemede 10 dakika. Giriş mesajı kullanıcı adı/parola ayrımı yapmaz.
+- **Hız sınırı (rate limiting):** giriş (5 dk'da 5), kayıt (30 dk'da 10), parola değiştirme (15 dk'da 5); aşılınca Türkçe uyarı.
+- **CSRF:** tüm POST isteklerinde global `AutoValidateAntiforgeryToken`; AJAX istekleri `RequestVerificationToken` başlığı gönderir.
+- **Yetkilendirme:** yönetici denetleyicileri `[Authorize(Roles = "Admin")]`, öğrenci işlemleri `Ogrenci` rolü; SignalR hub'ı yalnızca yöneticilere açık; AJAX/hub isteklerinde yönlendirme yerine 401/403.
+- **Kendi verisine erişim:** öğrenci yalnızca kendi denemesini görür/değiştirir; süre ve puan sunucuda hesaplanır, doğru cevaplar istemciye çözme sırasında gönderilmez.
+- **Oturum:** `HttpOnly` + `SameSite` çerez; güvenlik damgası 1 dakikada bir doğrulanır (pasife alınan/parolası değişen kullanıcı hemen düşer).
+- **XSS / enjeksiyon:** Razor kodlaması, canlı arayüzde yalnızca `textContent`; CSV'de formül enjeksiyonu kaçışı; EF Core parametreli sorgular.
+- **Gizli bilgi:** repoda parola/anahtar yok (bağlantı dizesi Windows kimlik doğrulaması kullanır; AutoMapper anahtarı user-secrets ile).
 
 ## Proje yapısı
 
 ```
 OnlineSinavPortali/
-├── Areas/Admin/            Yönetim paneli (Controllers, Views, ViewModels)
-├── Cli/                    create-admin komutu
-├── Data/                   ApplicationDbContext (ilişkiler, kısıtlar)
+├── Areas/Admin/            Yönetim paneli (Controllers, Models, Views, _AdminLayout)
+├── Cli/                    Komut satırı araçları: create-admin, seed-demo
+├── Controllers/            Öğrenci sitesi denetleyicileri (Home, Hesap, Sinavlar, Sinav, Sinavlarim, Sayfa)
+├── Data/                   DbContext, rol sabitleri, Identity tohumlayıcı
+├── Helpers/                TimeHelper, AttemptLayout, CsvWriter, RoleDisplay, ExamAvailability
+├── Hubs/                   SignalR hub (AdminHub) ve olay sözleşmeleri
+├── Mappings/               AutoMapper profili
 ├── Migrations/             EF Core migration'ları
-├── Models/                 Entity'ler ve ViewModel'ler
-├── Repositories/           IRepository, GenericRepository, özel repository'ler
-├── Services/               Türkçe Identity hata mesajları, claim üretici
-└── wwwroot/                css/admin.css, js/admin.js (AJAX ve silme onayı)
-OnlineSinavPortali.Tests/   Birim testleri (yeni testler sonraki adımda)
+├── Models/                 Entity'ler, ViewModel'ler (Models/Public: öğrenci tarafı)
+├── Repositories/           Genel ve özel repository'ler
+├── Services/               Puanlama, sınav akışı, kullanıcı/rol yönetimi, istatistik, canlı bildirim
+├── Views/                  Öğrenci sitesi görünümleri
+└── wwwroot/                css, js (admin, admin-live, exam, site), lib (bootstrap, signalr)
+OnlineSinavPortali.Tests/   xUnit testleri
+docs/screenshots/           Ekran görüntüleri
 ```
 
 ## Testler
@@ -141,4 +187,13 @@ OnlineSinavPortali.Tests/   Birim testleri (yeni testler sonraki adımda)
 dotnet test
 ```
 
-Şu an test içermez; yeni testler sonraki adımda eklenecek.
+**145 test**; Sqlite in-memory veritabanıyla gerçek EF sorguları çalıştırılır. Kapsam: puanlama servisi, sınav akışı
+(başlama/kaydetme/teslim/süre dolumu), tarih aralığı/erişilebilirlik, soru-seçenek karıştırma, kullanıcı ve rol yönetimi
+(son yönetici koruması dahil), sonuç sorguları ve CSV, istatistik hesapları, SignalR bildirimleri ve hub yetkisi, AutoMapper
+profil doğrulaması, saat dilimi yardımcıları, demo veri geçerliliği ve rol adı gösterimi.
+
+## Ekran Görüntüleri
+
+Ekran görüntüleri `docs/screenshots` klasörüne eklenecektir (önerilen dosya adları için `docs/screenshots/README.md`).
+
+<!-- ![Ana sayfa](docs/screenshots/01-ana-sayfa.png) -->

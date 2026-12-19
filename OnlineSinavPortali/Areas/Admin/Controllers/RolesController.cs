@@ -1,6 +1,7 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using OnlineSinavPortali.Areas.Admin.Models;
+using OnlineSinavPortali.Helpers;
 using OnlineSinavPortali.Repositories;
 using OnlineSinavPortali.Services;
 
@@ -64,7 +65,7 @@ public class RolesController : AdminControllerBase
 
         if (_roleService.IsSystemRole(role.Name))
         {
-            TempData["Error"] = $"“{role.Name}” bir sistem rolüdür; adı değiştirilemez.";
+            TempData["Error"] = $"“{RoleDisplay.Name(role.Name)}” bir sistem rolüdür; adı değiştirilemez.";
             return RedirectToAction(nameof(Index));
         }
 

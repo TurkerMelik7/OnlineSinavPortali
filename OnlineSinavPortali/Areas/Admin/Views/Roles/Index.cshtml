@@ -9,7 +9,7 @@
     <a class="ap-btn ap-btn-primary" asp-action="Create"><svg class="ap-icon"><use href="#i-plus" /></svg>Yeni Rol</a>
 </div>
 
-<div class="ap-note"><svg class="ap-icon"><use href="#i-shield" /></svg><div><strong>Admin</strong> ve <strong>Ogrenci</strong> sistem rolleridir: adları değiştirilemez ve silinemez. Kullanıcısı olan bir rol de silinemez.</div></div>
+<div class="ap-note"><svg class="ap-icon"><use href="#i-shield" /></svg><div><strong>Yönetici</strong> ve <strong>Öğrenci</strong> sistem rolleridir: adları değiştirilemez ve silinemez. Kullanıcısı olan bir rol de silinemez.</div></div>
 
 <section class="ap-card">
     <div class="table-responsive">
@@ -28,24 +28,24 @@
                     var canDelete = !r.IsSystem && r.UserCount == 0;
                     <tr>
                         <td class="ap-cell-title">
-                            <a class="ap-link-plain" asp-action="Details" asp-route-id="@r.Id">@r.Name</a>
+                            <a class="ap-link-plain" asp-action="Details" asp-route-id="@r.Id">@RoleDisplay.Name(r.Name)</a>
                             @if (r.IsSystem) { <span class="ap-badge is-role is-system ms-2">Sistem rolü</span> }
                         </td>
                         <td class="text-center">@r.UserCount</td>
                         <td>
                             <div class="ap-actions">
-                                <a class="ap-icon-btn" asp-action="Details" asp-route-id="@r.Id" title="Roldeki kullanıcılar" aria-label="@r.Name rolündeki kullanıcılar"><svg class="ap-icon"><use href="#i-users" /></svg></a>
+                                <a class="ap-icon-btn" asp-action="Details" asp-route-id="@r.Id" title="Roldeki kullanıcılar" aria-label="@RoleDisplay.Name(r.Name) rolündeki kullanıcılar"><svg class="ap-icon"><use href="#i-users" /></svg></a>
                                 @if (r.IsSystem)
                                 {
-                                    <button type="button" class="ap-icon-btn" title="Sistem rolünün adı değiştirilemez" aria-label="@r.Name düzenlenemez" disabled><svg class="ap-icon"><use href="#i-edit" /></svg></button>
+                                    <button type="button" class="ap-icon-btn" title="Sistem rolünün adı değiştirilemez" aria-label="@RoleDisplay.Name(r.Name) düzenlenemez" disabled><svg class="ap-icon"><use href="#i-edit" /></svg></button>
                                 }
                                 else
                                 {
-                                    <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@r.Id" title="Adını değiştir" aria-label="@r.Name rolünü düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
+                                    <a class="ap-icon-btn" asp-action="Edit" asp-route-id="@r.Id" title="Adını değiştir" aria-label="@RoleDisplay.Name(r.Name) rolünü düzenle"><svg class="ap-icon"><use href="#i-edit" /></svg></a>
                                 }
-                                <button type="button" class="ap-icon-btn is-danger" title="@deleteTitle" aria-label="@r.Name rolünü sil" disabled="@(!canDelete)"
+                                <button type="button" class="ap-icon-btn is-danger" title="@deleteTitle" aria-label="@RoleDisplay.Name(r.Name) rolünü sil" disabled="@(!canDelete)"
                                         data-delete-url="@Url.Action("Delete", "Roles", new { area = "Admin", id = r.Id })"
-                                        data-delete-name="@r.Name"
+                                        data-delete-name="@RoleDisplay.Name(r.Name)"
                                         data-delete-note=""><svg class="ap-icon"><use href="#i-trash" /></svg></button>
                             </div>
                         </td>

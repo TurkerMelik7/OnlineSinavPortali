@@ -35,13 +35,16 @@ public class HesapController : Controller
     // ---------- Kayıt ----------
 
     [HttpGet, AllowAnonymous]
-    public IActionResult Kayit()
+    public IActionResult Kayit(int limited = 0)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+        if (limited == 1)
+            TempData["Warning"] = "Çok fazla kayıt denemesi yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.";
         return View(new RegisterViewModel());
     }
 
     [HttpPost, AllowAnonymous]
+    [EnableRateLimiting("register")]
     public async Task<IActionResult> Kayit(RegisterViewModel model)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
@@ -137,10 +140,13 @@ public class HesapController : Controller
     // ---------- Profil ----------
 
     [HttpGet, Authorize]
-    public async Task<IActionResult> Profil()
+    public async Task<IActionResult> Profil(int limited = 0)
     {
         var user = await _users.GetUserAsync(User);
         if (user is null) return await ForceSignOutAsync();
+
+        if (limited == 1)
+            TempData["Warning"] = "Çok fazla parola değiştirme denemesi yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.";
 
         return View(new ProfilePageViewModel { Profile = _mapper.Map<ProfileViewModel>(user) });
     }
@@ -182,6 +188,7 @@ public class HesapController : Controller
     }
 
     [HttpPost, Authorize]
+    [EnableRateLimiting("password")]
     public async Task<IActionResult> ParolaDegistir([Bind(Prefix = nameof(ProfilePageViewModel.Password))] ChangePasswordViewModel model)
     {
         var user = await _users.GetUserAsync(User);

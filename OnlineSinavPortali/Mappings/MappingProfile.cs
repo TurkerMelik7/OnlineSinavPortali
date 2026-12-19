@@ -174,6 +174,10 @@ public class MappingProfile : Profile
             .ForMember(d => d.SubmittedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.SubmittedAt)))
             .ForMember(d => d.Status, o => o.MapFrom(s => AttemptStatusOf(s)));
 
+        CreateMap<StudentResultGroup, StudentResultGroupViewModel>()
+            .ForMember(d => d.StudentName, o => o.MapFrom(s => s.FullName))
+            .ForMember(d => d.Items, o => o.MapFrom(s => s.Attempts));
+
         CreateMap<ExamAttempt, AdminAttemptDetailViewModel>()
             .ForMember(d => d.AttemptId, o => o.MapFrom(s => s.Id))
             .ForMember(d => d.StudentId, o => o.MapFrom(s => s.UserId))

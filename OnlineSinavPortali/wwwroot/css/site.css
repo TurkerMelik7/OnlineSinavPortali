@@ -48,6 +48,9 @@ a:hover { color: var(--sp-blue-dark); }
 .sp-nav { padding: .65rem 0; }
 .sp-brand { display: inline-flex; align-items: center; gap: .65rem; color: #fff; font-weight: 700; font-size: 1.12rem; text-decoration: none; }
 .sp-brand:hover { color: #fff; }
+/* Üst menüde logo ile menü öğeleri yapışık görünmesin (mobilde daha az boşluk) */
+.sp-nav .sp-brand { margin-right: 2rem; }
+@media (max-width: 991.98px) { .sp-nav .sp-brand { margin-right: .75rem; } }
 .sp-logo { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: linear-gradient(135deg, #3b7bff, #1e4aa8); color: #fff; }
 .sp-logo .sp-icon { width: 1.35rem; height: 1.35rem; }
 
@@ -215,7 +218,15 @@ form .sp-alert { margin-top: 0; margin-bottom: 1rem; }
 .sp-footer-links { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
 .sp-footer-links a { color: rgba(255, 255, 255, .75); text-decoration: none; }
 .sp-footer-links a:hover { color: #fff; text-decoration: underline; }
-.sp-footer-bottom { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .85rem; text-align: center; }
+.sp-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem 1.5rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .85rem; text-align: center; }
+.sp-footer-legal { display: inline-flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.sp-footer-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.sp-footer-legal a:hover { color: #fff; }
+/* Düz metin sayfaları (kullanım koşulları, gizlilik) */
+.sp-doc { max-width: 820px; margin: 0 auto; }
+.sp-doc h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 .5rem; }
+.sp-doc p, .sp-doc li { color: var(--sp-text); line-height: 1.7; }
+.sp-doc-note { padding: .85rem 1rem; border-radius: 12px; background: #fff4dc; color: #8a5a00; font-size: .92rem; }
 
 @media (prefers-reduced-motion: reduce) {
     .sp-btn-primary, .sp-exam-card { transition: none; }
@@ -266,12 +277,12 @@ form .sp-alert { margin-top: 0; margin-bottom: 1rem; }
    Not: Bootstrap'in .offcanvas-lg sınıfı lg ve üzerinde .offcanvas-body'yi display:flex yapar ve
    aside'ın arka plan/kenarlığını !important ile sıfırlar. Bu yüzden kart görünümü aside'a değil
    iç gövdeye (.sp-qnav-body) verilir ve gövde masaüstünde açıkça blok yapılır. */
-.sp-qnav-body { padding: 1.1rem; }
 .sp-qnav-title { font-size: 1rem; font-weight: 700; margin-bottom: .8rem; }
 @media (min-width: 992px) {
     .sp-qnav { position: sticky; top: 5.25rem; }
     .sp-qnav .sp-qnav-body {
         display: block;
+        padding: 1.1rem; /* Bootstrap lg'de .offcanvas-body için padding:0 verir; burada açıkça geri verilir */
         flex-grow: 1;
         background: var(--sp-surface);
         border: 1px solid var(--sp-border);

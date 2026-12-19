@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Identity;
 using OnlineSinavPortali.Data;
 using OnlineSinavPortali.Models;
@@ -48,8 +47,8 @@ public static class CreateAdminCommand
             return 1;
         }
 
-        var password = ReadSecret("Parola: ");
-        var confirm = ReadSecret("Parola (tekrar): ");
+        var password = ConsoleInput.ReadSecret("Parola: ");
+        var confirm = ConsoleInput.ReadSecret("Parola (tekrar): ");
         if (!string.Equals(password, confirm, StringComparison.Ordinal))
         {
             Console.Error.WriteLine("Hata: Parolalar eşleşmiyor.");
@@ -117,35 +116,5 @@ public static class CreateAdminCommand
     {
         foreach (var error in result.Errors)
             Console.Error.WriteLine($"Hata: {error.Description}");
-    }
-
-    // Terminalde karakterleri ekrana yansıtmadan okur; yönlendirilmiş girdide satır okur.
-    private static string ReadSecret(string prompt)
-    {
-        Console.Write(prompt);
-
-        if (Console.IsInputRedirected)
-        {
-            var line = Console.ReadLine() ?? string.Empty;
-            Console.WriteLine();
-            return line;
-        }
-
-        var sb = new StringBuilder();
-        while (true)
-        {
-            var key = Console.ReadKey(intercept: true);
-            if (key.Key == ConsoleKey.Enter) break;
-            if (key.Key == ConsoleKey.Backspace)
-            {
-                if (sb.Length > 0) sb.Length--;
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                sb.Append(key.KeyChar);
-            }
-        }
-        Console.WriteLine();
-        return sb.ToString();
     }
 }

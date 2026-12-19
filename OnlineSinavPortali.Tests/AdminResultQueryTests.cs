@@ -135,4 +135,133 @@ public sealed class AdminResultQueryTests : IDisposable
         Assert.Equal("Kaldı", ResultLabels.Verdict(true, false));
         Assert.Equal("Devam ediyor", ResultLabels.Status(AdminAttemptStatus.InProgress));
     }
+
+    // ---------- Sıralama ----------
+
+    private async Task<List<(string User, int Exam)>> Sorted(AttemptSort sort, bool desc)
+    {
+        var all = await _repo.SearchAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All, 1, 20, sort, desc));
+        return all.Items.Select(a => (a.UserId, a.ExamId)).ToList();
+    }
+
+    [Fact]
+    public async Task Siralama_ogrenci_adina_gore_artan_ve_azalan()
+    {
+        Assert.Equal(new[] { "ali", "ali", "ayse", "can" }, (await Sorted(AttemptSort.Student, false)).Select(x => x.User));
+        Assert.Equal(new[] { "can", "ayse", "ali", "ali" }, (await Sorted(AttemptSort.Student, true)).Select(x => x.User));
+    }
+
+    [Fact]
+    public async Task Siralama_sinav_adina_gore()
+    {
+        var asc = await Sorted(AttemptSort.Exam, false);
+        Assert.Equal(new[] { _exam1, _exam1, _exam1, _exam2 }, asc.Select(x => x.Exam));
+        Assert.Equal(_exam2, (await Sorted(AttemptSort.Exam, true)).First().Exam);
+    }
+
+    [Fact]
+    public async Task Siralama_yuzdeye_gore_devam_eden_en_sonda_azalanda_ve_basta_artanda()
+    {
+        // %100, %60, %20, devam eden (0)
+        Assert.Equal(new[] { "ali", "ali", "ayse", "can" }, (await Sorted(AttemptSort.Score, true)).Select(x => x.User));
+        Assert.Equal(new[] { "can", "ayse", "ali", "ali" }, (await Sorted(AttemptSort.Score, false)).Select(x => x.User));
+        Assert.Equal(_exam1, (await Sorted(AttemptSort.Score, true)).First().Exam);
+    }
+
+    [Fact]
+    public async Task Siralama_baslama_ve_teslim_zamanina_gore()
+    {
+        // başlama: artan = en eski üstte (ali/s1 -5 sa, ayşe -4 sa, ali/s2 -1 sa, can -5 dk)
+        Assert.Equal(new[] { "ali", "ayse", "ali", "can" }, (await Sorted(AttemptSort.Started, false)).Select(x => x.User));
+        // teslim: azalan = en geç teslim üstte; teslim edilmemiş (null) azalanda sonda
+        var bySubmitted = await Sorted(AttemptSort.Submitted, true);
+        Assert.Equal(("ali", _exam2), bySubmitted[0]);
+        Assert.Equal("can", bySubmitted[^1].User);
+    }
+
+    [Fact]
+    public async Task Varsayilan_siralama_eski_davranisla_ayni_en_yeni_ustte()
+    {
+        var withDefault = await _repo.SearchAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All));
+        Assert.Equal(new[] { "can", "ali", "ayse", "ali" }, withDefault.Items.Select(a => a.UserId));
+    }
+
+    // ---------- Öğrenciye göre gruplama ----------
+
+    [Fact]
+    public async Task Gruplama_ogrenci_ozetini_ve_denemeleri_en_yeni_ustte_dondurur()
+    {
+        var groups = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All, 1, 10));
+
+        Assert.Equal(3, groups.TotalCount);
+        Assert.Equal(new[] { "ali", "ayse", "can" }, groups.Items.Select(g => g.UserId));
+
+        var ali = groups.Items[0];
+        Assert.Equal("Ali Yılmaz", ali.FullName);
+        Assert.Equal("ali", ali.UserName);
+        Assert.Equal(2, ali.ExamCount);
+        Assert.Equal(80, ali.AveragePercentage);             // (100 + 60) / 2
+        Assert.Equal((2, 0, 0), (ali.PassedCount, ali.FailedCount, ali.InProgressCount));
+        Assert.Equal(new[] { _exam2, _exam1 }, ali.Attempts.Select(a => a.ExamId)); // en yenisi üstte
+
+        var ayse = groups.Items[1];
+        Assert.Equal(20, ayse.AveragePercentage);
+        Assert.Equal((0, 1, 0), (ayse.PassedCount, ayse.FailedCount, ayse.InProgressCount));
+
+        var can = groups.Items[2];
+        Assert.Equal((0, 0, 1), (can.PassedCount, can.FailedCount, can.InProgressCount));
+        Assert.Equal(0, can.AveragePercentage);              // teslim edilmiş deneme yok
+    }
+
+    [Fact]
+    public async Task Gruplama_filtrelere_uyar_ve_ozet_yalnizca_filtrelenmis_denemelerden_hesaplanir()
+    {
+        var byExam = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(_exam2, null, AttemptStatusFilter.All, 1, 10));
+        Assert.Equal(new[] { "ali" }, byExam.Items.Select(g => g.UserId));
+        Assert.Equal(60, byExam.Items[0].AveragePercentage);
+        Assert.Single(byExam.Items[0].Attempts);
+
+        var byName = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, "Demir", AttemptStatusFilter.All, 1, 10));
+        Assert.Equal(new[] { "ayse" }, byName.Items.Select(g => g.UserId));
+
+        var inProgress = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.InProgress, 1, 10));
+        Assert.Equal(new[] { "can" }, inProgress.Items.Select(g => g.UserId));
+
+        var none = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, "yok-böyle-biri", AttemptStatusFilter.All, 1, 10));
+        Assert.Empty(none.Items);
+        Assert.Equal(0, none.TotalCount);
+    }
+
+    [Fact]
+    public async Task Gruplama_sayfalamasi_ogrenci_bazindadir()
+    {
+        var page1 = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All, 1, 2));
+        var page2 = await _repo.SearchByStudentAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All, 2, 2));
+
+        Assert.Equal(3, page1.TotalCount);
+        Assert.Equal(2, page1.TotalPages);
+        Assert.Equal(new[] { "ali", "ayse" }, page1.Items.Select(g => g.UserId));
+        Assert.Equal(new[] { "can" }, page2.Items.Select(g => g.UserId));
+        Assert.Equal(2, page1.Items[0].Attempts.Count);      // bir öğrencinin tüm denemeleri aynı sayfada
+    }
+
+    [Fact]
+    public async Task Csv_icin_tum_deneme_ogrenci_adina_gore_siralanabilir()
+    {
+        var all = await _repo.SearchAllAsync(new AttemptSearchCriteria(null, null, AttemptStatusFilter.All, 1, int.MaxValue, AttemptSort.Student, false));
+        Assert.Equal(new[] { "ali", "ali", "ayse", "can" }, all.Select(a => a.UserId));
+    }
+
+    [Fact]
+    public void Siralama_anahtarlari_gecersizse_varsayilana_doner_ve_varsayilan_yonler()
+    {
+        Assert.Equal(ResultSortKeys.Started, ResultSortKeys.Normalize("x; DROP"));
+        Assert.Equal(ResultSortKeys.Score, ResultSortKeys.Normalize("puan"));
+        Assert.False(ResultSortKeys.DefaultDescending(ResultSortKeys.Student));
+        Assert.False(ResultSortKeys.DefaultDescending(ResultSortKeys.Exam));
+        Assert.True(ResultSortKeys.DefaultDescending(ResultSortKeys.Started));
+        Assert.True(new ResultsIndexViewModel().IsDefaultSort);
+        Assert.False(new ResultsIndexViewModel { Sort = ResultSortKeys.Score }.IsDefaultSort);
+        Assert.True(new ResultsIndexViewModel { View = ResultSortKeys.StudentView }.IsStudentView);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ using OnlineSinavPortali.Models;
 using OnlineSinavPortali.Repositories;
 using OnlineSinavPortali.Services;
 
-var builder =WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Tüm POST isteklerinde antiforgery (CSRF) doğrulaması zorunlu.
@@ -95,26 +96,37 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddAuthorization();
 
-// Giriş denemelerine hız sınırı: IP başına 5 dakikada en fazla 5 deneme.
+// Hız sınırları (IP başına; parola değiştirme oturumdaki kullanıcı başına):
+//  - login: 5 dakikada en fazla 5 giriş denemesi
+//  - register: 30 dakikada en fazla 10 kayıt denemesi
+//  - password: 15 dakikada en fazla 5 parola değiştirme denemesi
 builder.Services.AddRateLimiter(options =>
 {
+    static string ClientIp(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor";
+
+    static FixedWindowRateLimiterOptions Window(int permits, TimeSpan window) =>
+        new() { PermitLimit = permits, Window = window, QueueLimit = 0 };
+
     options.AddPolicy("login", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientIp(httpContext), _ => Window(5, TimeSpan.FromMinutes(5))));
+
+    options.AddPolicy("register", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientIp(httpContext), _ => Window(10, TimeSpan.FromMinutes(30))));
+
+    options.AddPolicy("password", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(5),
-                QueueLimit = 0
-            }));
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(httpContext),
+            _ => Window(5, TimeSpan.FromMinutes(15))));
 
     options.OnRejected = (context, _) =>
     {
-        // Hız sınırına takılan kişi, giriş yapmaya çalıştığı sayfaya (yönetici / öğrenci) uyarıyla döner.
-        var loginPath = context.HttpContext.Request.Path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase)
-            ? "/Admin/Account/Login"
+        // Hız sınırına takılan kişi, işlemi yaptığı sayfaya uyarıyla döner.
+        var path = context.HttpContext.Request.Path;
+        var target = path.StartsWithSegments("/Hesap/Kayit", StringComparison.OrdinalIgnoreCase) ? "/Hesap/Kayit"
+            : path.StartsWithSegments("/Hesap/ParolaDegistir", StringComparison.OrdinalIgnoreCase) ? "/Hesap/Profil"
+            : path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase) ? "/Admin/Account/Login"
             : "/Hesap/Giris";
-        context.HttpContext.Response.Redirect(loginPath + "?limited=1");
+        context.HttpContext.Response.Redirect(context.HttpContext.Request.PathBase + target + "?limited=1");
         return ValueTask.CompletedTask;
     };
 });
@@ -157,6 +169,12 @@ await IdentitySeeder.SeedRolesAsync(app.Services);
 if (args.Length > 0 && args[0] == "create-admin")
 {
     return await CreateAdminCommand.RunAsync(app.Services);
+}
+
+// Sunum için örnek veri: dotnet run --project OnlineSinavPortali -- seed-demo
+if (args.Length > 0 && args[0] == "seed-demo")
+{
+    return await SeedDemoCommand.RunAsync(app.Services);
 }
 
 // Configure the HTTP request pipeline.

@@ -7,6 +7,14 @@
         <span class="sp-empty-icon is-danger"><svg class="sp-icon"><use href="#s-lock" /></svg></span>
         <h1>Yetkiniz yok</h1>
         <p>Bu sayfayı görüntülemek için gerekli yetkiye sahip değilsiniz.</p>
-        <a class="btn sp-btn-primary mt-2" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+        <div class="d-flex flex-wrap gap-2 justify-content-center mt-2">
+            <a class="btn sp-btn-primary" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                    <button type="submit" class="btn btn-outline-secondary">Çıkış Yap</button>
+                </form>
+            }
+        </div>
     </div>
 </div>

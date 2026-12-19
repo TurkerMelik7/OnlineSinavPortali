@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "Gizlilik Politikası";
+}
+
+<div class="container sp-section">
+    <article class="sp-doc">
+        <h1>Gizlilik Politikası</h1>
+        <p class="sp-doc-note">Bu portal bir üniversite dersi (İnternet Programcılığı I) kapsamında geliştirilmiş bir <strong>ders projesidir</strong>. Aşağıdaki metin proje için hazırlanmış örnek bir gizlilik bildirimidir.</p>
+
+        <h2>1. Hangi verileri topluyoruz?</h2>
+        <ul>
+            <li><strong>Hesap bilgileri:</strong> ad soyad, kullanıcı adı, e-posta adresi ve parola.</li>
+            <li><strong>Sınav verileri:</strong> girdiğiniz sınavlar, işaretlediğiniz cevaplar, başlama ve teslim zamanları, puanlarınız.</li>
+            <li><strong>Teknik veriler:</strong> oturumu sürdürmek için gerekli çerez ve güvenlik amaçlı istek kayıtları.</li>
+        </ul>
+
+        <h2>2. Verileri neden kullanıyoruz?</h2>
+        <p>Verileriniz yalnızca oturum açmanız, sınavlara girmeniz, sonuçlarınızı görmeniz ve yöneticilerin sınav sonuçlarını raporlaması için kullanılır. Reklam veya üçüncü taraflarla paylaşım amacıyla kullanılmaz.</p>
+
+        <h2>3. Parolalar</h2>
+        <p>Parolanız düz metin olarak saklanmaz; yalnızca tek yönlü şifrelenmiş (hash) hâli tutulur. Yöneticiler parolanızı göremez; gerekirse yeni bir parola belirleyebilir.</p>
+
+        <h2>4. Çerezler</h2>
+        <p>Portal yalnızca oturumunuzu sürdürmek için gerekli bir kimlik doğrulama çerezi kullanır; izleme veya reklam çerezi kullanılmaz.</p>
+
+        <h2>5. Verilere kimler erişir?</h2>
+        <p>Sınav sonuçlarınıza ve hesap bilgilerinize yalnızca siz ve portalın yöneticileri erişebilir.</p>
+
+        <h2>6. Haklarınız</h2>
+        <p>Profil sayfasından adınızı ve e-posta adresinizi güncelleyebilir, parolanızı değiştirebilirsiniz. Hesabınızın kapatılması için yöneticilere başvurabilirsiniz; sınav kayıtları veri bütünlüğü için hesap pasife alınarak korunur.</p>
+
+        <p class="mt-4"><a asp-controller="Sayfa" asp-action="KullanimKosullari">Kullanım Koşulları</a> · <a asp-controller="Home" asp-action="Index">Ana sayfaya dön</a></p>
+    </article>
+</div>

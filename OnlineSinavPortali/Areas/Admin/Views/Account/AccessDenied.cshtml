@@ -19,6 +19,8 @@
         Farklı bir hesapla devam etmek istiyorsanız önce çıkış yapın, ardından yönetici hesabınızla giriş yapın.
     </div>
 
+    <a class="ap-btn ap-btn-light ap-btn-block mb-2" href="@Url.Content("~/")">Ana Sayfaya Dön</a>
+
     @if (User.Identity?.IsAuthenticated == true)
     {
         <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">

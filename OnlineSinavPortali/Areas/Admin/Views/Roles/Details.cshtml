@@ -1,6 +1,6 @@
 @model RoleUsersViewModel
 @{
-    ViewData["Title"] = Model.Role.Name + " rolü";
+    ViewData["Title"] = RoleDisplay.Name(Model.Role.Name) + " rolü";
     ViewData["Subtitle"] = "Bu roldeki kullanıcılar";
 }
 

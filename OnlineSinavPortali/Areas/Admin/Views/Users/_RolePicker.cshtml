@@ -6,7 +6,7 @@
         var locked = Model.LockAdmin && role == OnlineSinavPortali.Data.AppRoles.Admin;
         <label class="ap-role-pick">
             <input type="checkbox" name="SelectedRoles" value="@role" checked="@(Model.Selected.Contains(role))" disabled="@locked" />
-            @role
+            @RoleDisplay.Name(role)
         </label>
         @if (locked)
         {

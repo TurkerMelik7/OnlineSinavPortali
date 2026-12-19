@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using OnlineSinavPortali.Data;
+using OnlineSinavPortali.Helpers;
 using OnlineSinavPortali.Repositories;
 
 namespace OnlineSinavPortali.Services;
@@ -57,7 +58,7 @@ public partial class RoleManagementService : IRoleManagementService
         if (role is null) return OperationResult.Missing("Rol bulunamadı.");
 
         if (IsSystemRole(role.Name))
-            return OperationResult.Fail($"“{role.Name}” bir sistem rolüdür; adı değiştirilemez.");
+            return OperationResult.Fail($"“{RoleDisplay.Name(role.Name)}” bir sistem rolüdür; adı değiştirilemez.");
 
         newName = (newName ?? string.Empty).Trim();
         var invalid = Validate(newName);
@@ -79,11 +80,11 @@ public partial class RoleManagementService : IRoleManagementService
         if (role is null) return OperationResult.Missing("Rol bulunamadı.");
 
         if (IsSystemRole(role.Name))
-            return OperationResult.Fail($"“{role.Name}” bir sistem rolüdür; silinemez.");
+            return OperationResult.Fail($"“{RoleDisplay.Name(role.Name)}” bir sistem rolüdür; silinemez.");
 
         var userCount = await _userRepository.CountInRoleAsync(role.Name!);
         if (userCount > 0)
-            return OperationResult.Fail($"“{role.Name}” rolünde {userCount} kullanıcı var; önce kullanıcıların rolünü değiştirin.");
+            return OperationResult.Fail($"“{RoleDisplay.Name(role.Name)}” rolünde {userCount} kullanıcı var; önce kullanıcıların rolünü değiştirin.");
 
         var result = await _roles.DeleteAsync(role);
         return result.Succeeded ? OperationResult.Ok : FromIdentity(result);

@@ -49,7 +49,9 @@
 
             <div class="form-check mb-3">
                 <input asp-for="AcceptTerms" class="form-check-input" />
-                <label asp-for="AcceptTerms" class="form-check-label"></label>
+                <label asp-for="AcceptTerms" class="form-check-label">
+                    <a asp-controller="Sayfa" asp-action="KullanimKosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> kabul ediyorum
+                </label>
                 <div><span asp-validation-for="AcceptTerms" class="sp-error"></span></div>
             </div>
 

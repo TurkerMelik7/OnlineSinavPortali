@@ -387,6 +387,12 @@
         prependRow(tbody, row, parseInt(tbody.dataset.pageSize, 10) || 20);
     }
 
+    // Öğrenciye göre görünümde satır eklenmez; bunun yerine "Yeni sonuçlar var — yenile" bilgisi gösterilir.
+    function showResultsStaleNotice() {
+        var notice = document.getElementById('resultsStaleNotice');
+        if (notice) notice.classList.remove('d-none');
+    }
+
     // ------------------------------------------------------------------
     // Olay işleyicileri
     // ------------------------------------------------------------------
@@ -419,6 +425,7 @@
         addFeed('i-check', e.isPassed ? 'green' : 'red', submittedText(e));
         addRecentSubmission(e);
         addResultRow(e);
+        showResultsStaleNotice();
         finishLive(e);
     });
 

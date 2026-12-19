@@ -5,14 +5,51 @@
     var hasFilter = Model.ExamId.HasValue || !string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.Status);
 }
 
+@{
+    var studentView = Model.IsStudentView;
+    var viewParam = studentView ? ResultSortKeys.StudentView : null;
+    var sortParam = (!studentView && !Model.IsDefaultSort) ? Model.Sort : null;
+    var dirParam = (!studentView && !Model.IsDefaultSort) ? (Model.Descending ? "desc" : "asc") : null;
+    var isEmpty = studentView ? Model.Groups.Count == 0 : Model.Items.Count == 0;
+}
+
 <div class="ap-toolbar">
-    <p class="ap-toolbar-text">Toplam <strong>@Model.Pager.TotalCount</strong> deneme</p>
-    <a class="ap-btn ap-btn-light" asp-action="Export" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
-       title="Seçili filtrelerle eşleşen tüm sonuçları indirir"><svg class="ap-icon"><use href="#i-download" /></svg>CSV İndir</a>
+    <div class="ap-toolbar-actions">
+        <div class="ap-segment" role="group" aria-label="Görünüm">
+            <a class="ap-segment-item @(studentView ? "" : "is-active")" asp-action="Index" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+               aria-current="@(studentView ? null : "page")">Zamana göre</a>
+            <a class="ap-segment-item @(studentView ? "is-active" : "")" asp-action="Index" asp-route-view="@ResultSortKeys.StudentView" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+               aria-current="@(studentView ? "page" : null)">Öğrenciye göre</a>
+        </div>
+        <p class="ap-toolbar-text m-0">Toplam <strong>@Model.Pager.TotalCount</strong> @(studentView ? "öğrenci" : "deneme")</p>
+    </div>
+    <div class="ap-toolbar-actions">
+        @if (studentView && !isEmpty)
+        {
+            <button type="button" class="ap-btn ap-btn-light" id="groupsToggleAll" data-open-text="Tümünü aç" data-close-text="Tümünü kapat">Tümünü aç</button>
+        }
+        <a class="ap-btn ap-btn-light" asp-action="Export" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status" asp-route-view="@viewParam"
+           title="Seçili filtrelerle eşleşen tüm denemeleri indirir (görünümden bağımsız)"><svg class="ap-icon"><use href="#i-download" /></svg>CSV İndir</a>
+    </div>
 </div>
+
+@if (studentView)
+{
+    @* Öğrenciye göre görünümde canlı satır eklenmez; yeni teslim gelince admin-live.js bu bilgiyi gösterir. *@
+    <div id="resultsStaleNotice" class="ap-stale-notice d-none" role="status">
+        <span>Yeni sonuçlar var — yenile</span>
+        <a href="@Context.Request.Path@Context.Request.QueryString">Yenile</a>
+    </div>
+}
 
 <section class="ap-card">
     <form method="get" class="ap-filter-bar">
+        @if (viewParam is not null) { <input type="hidden" name="view" value="@viewParam" /> }
+        @if (sortParam is not null)
+        {
+            <input type="hidden" name="sort" value="@sortParam" />
+            <input type="hidden" name="dir" value="@dirParam" />
+        }
         <select name="examId" class="ap-input" aria-label="Sınava göre filtrele">
             <option value="">Tüm sınavlar</option>
             @foreach (var exam in Model.Exams)
@@ -30,11 +67,11 @@
         <button type="submit" class="ap-btn ap-btn-primary"><svg class="ap-icon"><use href="#i-search" /></svg>Filtrele</button>
         @if (hasFilter)
         {
-            <a class="ap-btn ap-btn-light" asp-action="Index">Temizle</a>
+            <a class="ap-btn ap-btn-light" asp-action="Index" asp-route-view="@viewParam">Temizle</a>
         }
     </form>
 
-    @if (Model.Items.Count == 0)
+    @if (isEmpty)
     {
         <div class="ap-empty">
             <span class="ap-empty-icon"><svg class="ap-icon"><use href="#i-chart" /></svg></span>
@@ -44,23 +81,108 @@
     }
     else
     {
+        @if (studentView)
+        {
+            <div class="ap-groups" id="resultGroups">
+                @for (var gi = 0; gi < Model.Groups.Count; gi++)
+                {
+                    var g = Model.Groups[gi];
+                    var panelId = "group-" + gi;
+                    <div class="ap-group">
+                        <div class="ap-group-head" data-group-head>
+                            @* Avatar rengi isimden türetilir: aynı öğrenci her zaman aynı rengi alır. *@
+                            <span class="ap-avatar ap-group-avatar is-c@(g.StudentName.Aggregate(0, (acc, ch) => (acc + ch) % 6))" aria-hidden="true">@(g.StudentName.Length > 0 ? g.StudentName[..1].ToUpper(new System.Globalization.CultureInfo("tr-TR")) : "?")</span>
+                            <div class="ap-group-who">
+                                <a class="ap-link-plain ap-group-name" asp-controller="Users" asp-action="Details" asp-route-id="@g.UserId">@g.StudentName</a>
+                                <span class="ap-cell-sub">@g.UserName</span>
+                            </div>
+                            <div class="ap-group-stats">
+                                <span class="ap-badge is-plain is-role">@g.ExamCount sınav</span>
+                                <span class="ap-badge is-plain is-info">Ort. %@g.AveragePercentage.ToString("0.#")</span>
+                                <span class="ap-badge is-pass">@g.PassedCount geçti</span>
+                                <span class="ap-badge is-fail">@g.FailedCount kaldı</span>
+                                @if (g.InProgressCount > 0)
+                                {
+                                    <span class="ap-badge is-warn">@g.InProgressCount devam ediyor</span>
+                                }
+                            </div>
+                            <button type="button" class="ap-group-toggle" data-bs-toggle="collapse" data-bs-target="#@panelId"
+                                    aria-expanded="false" aria-controls="@panelId" aria-label="@g.StudentName denemelerini aç/kapat"></button>
+                        </div>
+                        <div class="collapse" id="@panelId" data-group-panel>
+                            <div class="table-responsive">
+                                <table class="table ap-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Sınav</th>
+                                            <th class="text-center">Puan</th>
+                                            <th class="text-center">Yüzde</th>
+                                            <th>Sonuç</th>
+                                            <th>Başlama</th>
+                                            <th>Teslim</th>
+                                            <th>Durum</th>
+                                            <th class="text-end">Detay</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var r in g.Items)
+                                        {
+                                            <tr>
+                                                <td class="ap-cell-title">@r.ExamTitle<span class="ap-cell-sub">@(r.CategoryName ?? "-")</span></td>
+                                                <td class="text-center text-nowrap">@(r.IsSubmitted ? $"{r.Score} / {r.TotalPoints}" : "-")</td>
+                                                <td class="text-center text-nowrap">@(r.IsSubmitted ? $"%{r.Percentage:0.#}" : "-")</td>
+                                                <td><partial name="_VerdictBadge" model="r" /></td>
+                                                <td class="text-nowrap text-muted">@r.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                                <td class="text-nowrap text-muted">@(r.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                                <td><partial name="_StatusBadge" model="r.Status" /></td>
+                                                <td><div class="ap-actions"><a class="ap-icon-btn" asp-action="Details" asp-route-id="@r.AttemptId" title="Cevapları incele" aria-label="@r.StudentName @r.ExamTitle sonucunu incele"><svg class="ap-icon"><use href="#i-eye" /></svg></a></div></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+        var columns = new (string? Key, string Label, string Css)[]
+        {
+            (ResultSortKeys.Student, "Öğrenci", ""),
+            (ResultSortKeys.Exam, "Sınav", ""),
+            (ResultSortKeys.Score, "Puan", "text-center"),
+            (ResultSortKeys.Score, "Yüzde", "text-center"),
+            (null, "Sonuç", ""),
+            (ResultSortKeys.Started, "Başlama", ""),
+            (ResultSortKeys.Submitted, "Teslim", ""),
+            (null, "Durum", ""),
+            (null, "Detay", "text-end")
+        };
         <div class="table-responsive">
             <table class="table ap-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Öğrenci</th>
-                        <th>Sınav</th>
-                        <th class="text-center">Puan</th>
-                        <th class="text-center">Yüzde</th>
-                        <th>Sonuç</th>
-                        <th>Başlama</th>
-                        <th>Teslim</th>
-                        <th>Durum</th>
-                        <th class="text-end">Detay</th>
+                        @foreach (var col in columns)
+                        {
+                            if (col.Key is null)
+                            {
+                                <th class="@col.Css">@col.Label</th>
+                                continue;
+                            }
+                            var active = Model.Sort == col.Key;
+                            var nextDesc = active ? !Model.Descending : ResultSortKeys.DefaultDescending(col.Key);
+                            <th class="@col.Css" aria-sort="@(active ? (Model.Descending ? "descending" : "ascending") : "none")">
+                                <a class="ap-sort-link @(active ? "is-active" : "")" asp-action="Index" asp-route-examId="@Model.ExamId" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+                                   asp-route-sort="@col.Key" asp-route-dir="@(nextDesc ? "desc" : "asc")"
+                                   title="@col.Label sütununa göre sırala">@col.Label<span class="ap-sort-arrow" aria-hidden="true">@(active ? (Model.Descending ? "↓" : "↑") : "↕")</span></a>
+                            </th>
+                        }
                     </tr>
                 </thead>
-                @* Filtresiz ve 1. sayfadaysa yeni teslimler admin-live.js ile en üste eklenir *@
-                <tbody id="resultsBody" data-live="@((Model.Pager.Page == 1 && !hasFilter) ? "true" : "false")" data-page-size="@Model.Pager.PageSize">
+                @* Zamana göre görünümde, filtresiz, 1. sayfada ve varsayılan sıralamadayken yeni teslimler admin-live.js ile en üste eklenir *@
+                <tbody id="resultsBody" data-live="@((Model.Pager.Page == 1 && !hasFilter && Model.IsDefaultSort) ? "true" : "false")" data-page-size="@Model.Pager.PageSize">
                     @foreach (var r in Model.Items)
                     {
                         <tr data-attempt-id="@r.AttemptId">
@@ -78,6 +200,7 @@
                 </tbody>
             </table>
         </div>
+        }
         <partial name="_Pager" model="Model.Pager" />
     }
 </section>

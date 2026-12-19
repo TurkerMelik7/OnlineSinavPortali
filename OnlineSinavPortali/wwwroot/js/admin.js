@@ -87,3 +87,39 @@ document.addEventListener('submit', async function (e) {
         button.classList.remove('is-loading');
     }
 });
+
+// ---------- Sonuçlar (öğrenciye göre): grup başlığına tıklayınca aç/kapat, "Tümünü aç / kapat" ----------
+(function () {
+    var container = document.getElementById('resultGroups');
+    if (!container) return;
+
+    var toggleAll = document.getElementById('groupsToggleAll');
+    var panels = Array.prototype.slice.call(container.querySelectorAll('[data-group-panel]'));
+
+    function instance(panel) { return bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }); }
+
+    // Başlığın boş bir yerine tıklamak da grubu açar/kapatır (bağlantı ve düğme kendi işini yapar).
+    container.addEventListener('click', function (e) {
+        var head = e.target.closest('[data-group-head]');
+        if (!head || e.target.closest('a, button')) return;
+        instance(head.nextElementSibling).toggle();
+    });
+
+    function refreshLabel() {
+        if (!toggleAll) return;
+        var anyClosed = panels.some(function (p) { return !p.classList.contains('show'); });
+        toggleAll.textContent = anyClosed ? toggleAll.dataset.openText : toggleAll.dataset.closeText;
+    }
+
+    if (toggleAll) {
+        toggleAll.addEventListener('click', function () {
+            var open = panels.some(function (p) { return !p.classList.contains('show'); });
+            panels.forEach(function (p) { var c = instance(p); if (open) c.show(); else c.hide(); });
+        });
+        panels.forEach(function (p) {
+            p.addEventListener('shown.bs.collapse', refreshLabel);
+            p.addEventListener('hidden.bs.collapse', refreshLabel);
+        });
+        refreshLabel();
+    }
+})();
