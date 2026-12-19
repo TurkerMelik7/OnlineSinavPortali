@@ -1,47 +1,135 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@using System.Globalization
+<!DOCTYPE html>
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - OnlineSinavPortali</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - Online Sınav Portalı</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/OnlineSinavPortali.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">OnlineSinavPortali</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="sp-body">
+    <partial name="_SiteIcons" />
+    @{
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var initial = fullName.Length > 0 ? fullName[..1].ToUpper(new CultureInfo("tr-TR")) : "?";
+    }
+
+    <header class="sp-header">
+        <nav class="navbar navbar-expand-lg sp-nav" aria-label="Ana menü">
+            <div class="container">
+                <a class="sp-brand" asp-controller="Home" asp-action="Index">
+                    <span class="sp-logo"><svg class="sp-icon"><use href="#s-cap" /></svg></span>
+                    <span>Sınav Portalı</span>
+                </a>
+                <button class="navbar-toggler sp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteMenu"
+                        aria-controls="siteMenu" aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse" id="siteMenu">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link sp-link @(controller == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                                <svg class="sp-icon"><use href="#s-home" /></svg>Ana Sayfa
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link sp-link @(controller == "Sinavlar" ? "active" : "")" asp-controller="Sinavlar" asp-action="Index">
+                                <svg class="sp-icon"><use href="#s-file" /></svg>Sınavlar
+                            </a>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link sp-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                    <svg class="sp-icon"><use href="#s-shield" /></svg>Yönetim Paneli
+                                </a>
+                            </li>
+                        }
                     </ul>
+
+                    @if (isAuthenticated)
+                    {
+                        <div class="dropdown">
+                            <button class="sp-user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="sp-avatar">@initial</span>
+                                <span class="sp-user-name">@fullName</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end sp-dropdown">
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Hesap" asp-action="Profil">
+                                        <svg class="sp-icon"><use href="#s-user" /></svg>Profilim
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                                        <button type="submit" class="dropdown-item">
+                                            <svg class="sp-icon"><use href="#s-logout" /></svg>Çıkış
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex gap-2 sp-auth-buttons">
+                            <a class="btn sp-btn-ghost" asp-controller="Hesap" asp-action="Giris"><svg class="sp-icon"><use href="#s-login" /></svg>Giriş Yap</a>
+                            <a class="btn sp-btn-primary" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+                        </div>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main class="sp-main">
         <div class="container">
-            &copy; 2026 - OnlineSinavPortali - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <partial name="_Alerts" />
+        </div>
+        @RenderBody()
+    </main>
+
+    <footer class="sp-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-12 col-md-5">
+                    <a class="sp-brand sp-brand-light" asp-controller="Home" asp-action="Index">
+                        <span class="sp-logo"><svg class="sp-icon"><use href="#s-cap" /></svg></span>
+                        <span>Sınav Portalı</span>
+                    </a>
+                    <p class="sp-footer-text">Çevrimiçi sınavlara kolayca katılın, sürenizi takip edin ve sonucunuzu anında görün.</p>
+                </div>
+                <div class="col-6 col-md-3 offset-md-1">
+                    <h2 class="sp-footer-title">Hızlı Linkler</h2>
+                    <ul class="sp-footer-links">
+                        <li><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                        <li><a asp-controller="Sinavlar" asp-action="Index">Sınavlar</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h2 class="sp-footer-title">Hesap</h2>
+                    <ul class="sp-footer-links">
+                        @if (isAuthenticated)
+                        {
+                            <li><a asp-controller="Hesap" asp-action="Profil">Profilim</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-controller="Hesap" asp-action="Giris">Giriş Yap</a></li>
+                            <li><a asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+            <div class="sp-footer-bottom">&copy; @OnlineSinavPortali.Helpers.TimeHelper.NowInTurkey().Year Online Sınav Portalı. Tüm hakları saklıdır.</div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

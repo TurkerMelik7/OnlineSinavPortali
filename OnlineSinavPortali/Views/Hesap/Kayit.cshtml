@@ -1,0 +1,65 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Kayıt Ol";
+}
+
+<div class="container sp-auth">
+    <div class="sp-auth-card sp-auth-wide">
+        <h1>Hesap oluştur</h1>
+        <p class="sp-auth-lead">Sınavlara katılmak için ücretsiz kayıt olun.</p>
+
+        <form asp-controller="Hesap" asp-action="Kayit" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger sp-alert"></div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" autofocus maxlength="100" />
+                    <span asp-validation-for="FullName" class="sp-error"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="UserName" class="form-label"></label>
+                    <input asp-for="UserName" class="form-control" autocomplete="username" maxlength="50" autocapitalize="none" spellcheck="false" />
+                    <div class="form-text">Türkçe karakter (ç, ğ, ı, ö, ş, ü) ve boşluk kullanmayın.</div>
+                    <span asp-validation-for="UserName" class="sp-error"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" type="email" class="form-control" autocomplete="email" maxlength="256" />
+                    <span asp-validation-for="Email" class="sp-error"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="sp-error"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="sp-error"></span>
+                </div>
+            </div>
+
+            <ul class="sp-pw-rules" aria-label="Parola kuralları">
+                <li>En az 8 karakter</li>
+                <li>En az bir büyük harf</li>
+                <li>En az bir küçük harf</li>
+                <li>En az bir rakam</li>
+            </ul>
+
+            <div class="form-check mb-3">
+                <input asp-for="AcceptTerms" class="form-check-input" />
+                <label asp-for="AcceptTerms" class="form-check-label"></label>
+                <div><span asp-validation-for="AcceptTerms" class="sp-error"></span></div>
+            </div>
+
+            <button type="submit" class="btn sp-btn-primary w-100">Kayıt Ol</button>
+        </form>
+
+        <p class="sp-auth-foot">Zaten hesabınız var mı? <a asp-action="Giris">Giriş yapın</a></p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

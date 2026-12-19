@@ -16,6 +16,20 @@ public interface IExamRepository : IRepository<Exam>
     Task<List<Exam>> GetByCategoryAsync(int categoryId);
     Task<List<Exam>> GetRecentAsync(int count);
     Task<Exam?> GetWithQuestionsAsync(int id);
+
+    // --- Genel (öğrenci) arayüzü: "herkese açık" sınav = aktif ve en az bir sorusu olan sınav ---
+
+    /// <summary>Herkese açık sınav sayısı.</summary>
+    Task<int> CountPublicAsync();
+
+    /// <summary>Herkese açık sınavlar (kategori ve başlık araması isteğe bağlı), en yeni önce. Kategori ve sorular dahil (seçenekler değil).</summary>
+    Task<List<Exam>> GetPublicAsync(int? categoryId = null, string? search = null);
+
+    /// <summary>Şu an girilebilir (tarih aralığı içinde) herkese açık sınavlardan en yeni <paramref name="count"/> tanesi.</summary>
+    Task<List<Exam>> GetLatestOpenAsync(DateTime nowUtc, int count);
+
+    /// <summary>Herkese açık tek sınav; aktif değilse veya sorusu yoksa null.</summary>
+    Task<Exam?> GetPublicByIdAsync(int id);
 }
 
 public interface IQuestionRepository : IRepository<Question>
@@ -56,6 +70,38 @@ public class ExamRepository : GenericRepository<Exam>, IExamRepository
 
     public Task<List<Exam>> GetByCategoryAsync(int categoryId) =>
         _set.AsNoTracking().Where(e => e.CategoryId == categoryId).ToListAsync();
+
+    public Task<int> CountPublicAsync() =>
+        _set.CountAsync(e => e.IsActive && e.Questions.Any());
+
+    public Task<List<Exam>> GetPublicAsync(int? categoryId = null, string? search = null)
+    {
+        var query = _set.AsNoTracking().Include(e => e.Category).Include(e => e.Questions)
+            .Where(e => e.IsActive && e.Questions.Any());
+
+        if (categoryId.HasValue)
+            query = query.Where(e => e.CategoryId == categoryId.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(e => e.Title.Contains(term));
+        }
+
+        return query.OrderByDescending(e => e.CreatedAt).ToListAsync();
+    }
+
+    public Task<List<Exam>> GetLatestOpenAsync(DateTime nowUtc, int count) =>
+        _set.AsNoTracking().Include(e => e.Category).Include(e => e.Questions)
+            .Where(e => e.IsActive && e.Questions.Any()
+                        && (e.StartDate == null || e.StartDate <= nowUtc)
+                        && (e.EndDate == null || e.EndDate > nowUtc))
+            .OrderByDescending(e => e.CreatedAt)
+            .Take(count)
+            .ToListAsync();
+
+    public Task<Exam?> GetPublicByIdAsync(int id) =>
+        _set.AsNoTracking().Include(e => e.Category).Include(e => e.Questions)
+            .FirstOrDefaultAsync(e => e.Id == id && e.IsActive && e.Questions.Any());
 
     public Task<Exam?> GetWithQuestionsAsync(int id) =>
         _set.Include(e => e.Category)

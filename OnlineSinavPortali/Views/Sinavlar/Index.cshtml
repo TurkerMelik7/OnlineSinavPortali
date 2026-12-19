@@ -1,0 +1,51 @@
+@model ExamListViewModel
+@{
+    ViewData["Title"] = "Sınavlar";
+}
+
+<section class="sp-page-head">
+    <div class="container">
+        <h1>Sınavlar</h1>
+        <p>Katılabileceğiniz tüm sınavlar. Kategoriye göre filtreleyebilir veya başlıkta arama yapabilirsiniz.</p>
+    </div>
+</section>
+
+<section class="container sp-section pt-4">
+    <form method="get" class="sp-filter" role="search">
+        <div class="sp-search">
+            <svg class="sp-icon"><use href="#s-search" /></svg>
+            <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Sınav başlığında ara…" aria-label="Sınav başlığında ara" maxlength="100" />
+        </div>
+        <select name="categoryId" class="form-select" aria-label="Kategoriye göre filtrele">
+            <option value="">Tüm kategoriler</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+            }
+        </select>
+        <button type="submit" class="btn sp-btn-primary">Ara</button>
+        @if (Model.IsFiltered)
+        {
+            <a class="btn sp-btn-ghost" asp-action="Index">Temizle</a>
+        }
+    </form>
+
+    @if (Model.Exams.Count == 0)
+    {
+        <div class="sp-empty">
+            <span class="sp-empty-icon"><svg class="sp-icon"><use href="#s-inbox" /></svg></span>
+            <h3>@(Model.IsFiltered ? "Aramanıza uygun sınav bulunamadı" : "Henüz yayında sınav yok")</h3>
+            <p>@(Model.IsFiltered ? "Filtreleri değiştirip tekrar deneyin." : "Yeni sınavlar eklendiğinde burada görünecek.")</p>
+        </div>
+    }
+    else
+    {
+        <p class="sp-result-count"><strong>@Model.Exams.Count</strong> sınav listeleniyor</p>
+        <div class="row g-3">
+            @foreach (var exam in Model.Exams)
+            {
+                <div class="col-12 col-md-6 col-lg-4"><partial name="_ExamCard" model="exam" /></div>
+            }
+        </div>
+    }
+</section>

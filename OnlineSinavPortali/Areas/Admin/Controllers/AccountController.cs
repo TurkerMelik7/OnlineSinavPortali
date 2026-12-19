@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using OnlineSinavPortali.Data;
 using OnlineSinavPortali.Models;
+using OnlineSinavPortali.Services;
 
 namespace OnlineSinavPortali.Areas.Admin.Controllers;
 
@@ -11,21 +12,17 @@ namespace OnlineSinavPortali.Areas.Admin.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AccountController : Controller
 {
-    private const string GenericError = "Kullanıcı adı veya parola hatalı. Çok sayıda hatalı denemede hesap geçici olarak kilitlenir.";
-    private const string InactiveError = "Hesabınız kullanıma kapatılmıştır. Lütfen sistem yöneticisiyle iletişime geçin.";
-
-    // Kullanıcı bulunamasa da parola doğrulama süresi harcanır (kullanıcı varlığını sızdırmayı zorlaştırır).
-    private static string? _dummyHash;
-
     private readonly UserManager<AppUser> _users;
     private readonly SignInManager<AppUser> _signInManager;
+    private readonly ILoginService _login;
     private readonly ILogger<AccountController> _logger;
 
     public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signInManager,
-        ILogger<AccountController> logger)
+        ILoginService login, ILogger<AccountController> logger)
     {
         _users = users;
         _signInManager = signInManager;
+        _login = login;
         _logger = logger;
     }
 
@@ -52,40 +49,19 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        // Kullanıcı adı veya e-posta ile giriş.
-        var login = model.Username.Trim();
-        var user = await _users.FindByNameAsync(login)
-                   ?? (login.Contains('@') ? await _users.FindByEmailAsync(login) : null);
+        // Kullanıcı adı veya e-posta + parola, kilitleme ve pasif hesap denetimi ortak serviste.
+        var outcome = await _login.AuthenticateAsync(model.Username, model.Password);
+        if (outcome.Result == LoginResult.Inactive)
+            return FailedLogin(model, LoginMessages.Inactive);
+        if (outcome.Result != LoginResult.Succeeded)
+            return FailedLogin(model, LoginMessages.Invalid);
 
-        if (user is null)
-        {
-            _dummyHash ??= _users.PasswordHasher.HashPassword(new AppUser(), "Zamanlama-Icin-Sahte-Parola-1");
-            _users.PasswordHasher.VerifyHashedPassword(new AppUser(), _dummyHash, model.Password);
-            return FailedLogin(model, GenericError);
-        }
-
-        // Hatalı denemeler sayılır; 5. hatadan sonra hesap 10 dakika kilitlenir.
-        var check = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
-
-        if (check.IsLockedOut)
-            return FailedLogin(model, GenericError);
-        if (!check.Succeeded)
-            return FailedLogin(model, GenericError);
-
-        // Parola doğru: pasif hesap ve Admin rolünde olmayan kullanıcılar panele giremez.
-        if (!user.IsActive)
-            return FailedLogin(model, InactiveError);
+        // Parola doğru: Admin rolünde olmayan kullanıcılar panele giremez.
+        var user = outcome.User!;
         if (!await _users.IsInRoleAsync(user, AppRoles.Admin))
-            return FailedLogin(model, GenericError);
+            return FailedLogin(model, LoginMessages.Invalid);
 
-        var properties = new Microsoft.AspNetCore.Authentication.AuthenticationProperties
-        {
-            IsPersistent = model.RememberMe
-        };
-        if (model.RememberMe)
-            properties.ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7);
-
-        await _signInManager.SignInAsync(user, properties);
+        await _login.SignInAsync(user, model.RememberMe);
         _logger.LogInformation("Yönetici girişi yapıldı. Kullanıcı Id: {UserId}", user.Id);
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))

@@ -1,6 +1,7 @@
 using AutoMapper;
 using OnlineSinavPortali.Helpers;
 using OnlineSinavPortali.Models;
+using OnlineSinavPortali.Models.Public;
 
 namespace OnlineSinavPortali.Mappings;
 
@@ -34,6 +35,27 @@ public class MappingProfile : Profile
             .ForMember(d => d.Category, o => o.Ignore())
             .ForMember(d => d.Questions, o => o.Ignore())
             .ForMember(d => d.Attempts, o => o.Ignore());
+
+        // Genel (öğrenci) arayüzü: kartlar ve detay. Tarihler Türkiye saatine çevrilir; durum şu ana göre hesaplanır.
+        CreateMap<Exam, ExamCardViewModel>()
+            .ForMember(d => d.CategoryName, o => o.MapFrom(s => s.Category != null ? s.Category.Name : null))
+            .ForMember(d => d.QuestionCount, o => o.MapFrom(s => s.Questions.Count))
+            .ForMember(d => d.TotalPoints, o => o.MapFrom(s => s.Questions.Sum(q => q.Points)))
+            .ForMember(d => d.StartDate, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.StartDate)))
+            .ForMember(d => d.EndDate, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.EndDate)))
+            .ForMember(d => d.Status, o => o.MapFrom(s => ExamAvailability.GetStatus(s.StartDate, s.EndDate, DateTime.UtcNow)));
+        CreateMap<Exam, ExamDetailViewModel>()
+            .IncludeBase<Exam, ExamCardViewModel>()
+            .ForMember(d => d.Action, o => o.Ignore()); // butonun durumu denetleyicide belirlenir
+
+        // Üyelik
+        CreateMap<AppUser, ProfileViewModel>()
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(s => TimeHelper.ToTurkeyTime(s.CreatedAt)));
+        // Parola alanları entity'ye aktarılmaz; parola UserManager ile hash'lenerek kaydedilir.
+        CreateMap<RegisterViewModel, AppUser>(MemberList.Source)
+            .ForSourceMember(s => s.Password, o => o.DoNotValidate())
+            .ForSourceMember(s => s.ConfirmPassword, o => o.DoNotValidate())
+            .ForSourceMember(s => s.AcceptTerms, o => o.DoNotValidate());
 
         // Soru: seçenekler Id sırasıyla, doğru cevap indeksi aynı sıraya göre hesaplanır.
         CreateMap<Option, OptionViewModel>();

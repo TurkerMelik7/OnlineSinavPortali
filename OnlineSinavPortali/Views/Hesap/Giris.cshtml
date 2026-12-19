@@ -1,0 +1,43 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="container sp-auth">
+    <div class="sp-auth-card">
+        <h1>Giriş yap</h1>
+        <p class="sp-auth-lead">Hesabınızla giriş yaparak sınavlara katılın.</p>
+
+        @if (ViewData["Warning"] is string warning)
+        {
+            <div class="alert alert-warning sp-alert" role="alert"><svg class="sp-icon"><use href="#s-info" /></svg><div>@warning</div></div>
+        }
+
+        <form asp-controller="Hesap" asp-action="Giris" asp-route-returnUrl="@(ViewData["ReturnUrl"])" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger sp-alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Username" class="form-label"></label>
+                <input asp-for="Username" class="form-control" autocomplete="username" autofocus maxlength="256" autocapitalize="none" spellcheck="false" />
+                <span asp-validation-for="Username" class="sp-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="sp-error"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn sp-btn-primary w-100">Giriş Yap</button>
+        </form>
+
+        <p class="sp-auth-foot">Hesabınız yok mu? <a asp-action="Kayit">Kayıt olun</a></p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

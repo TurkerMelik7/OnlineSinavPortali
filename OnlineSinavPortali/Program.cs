@@ -108,7 +108,11 @@ builder.Services.AddRateLimiter(options =>
 
     options.OnRejected = (context, _) =>
     {
-        context.HttpContext.Response.Redirect("/Admin/Account/Login?limited=1");
+        // Hız sınırına takılan kişi, giriş yapmaya çalıştığı sayfaya (yönetici / öğrenci) uyarıyla döner.
+        var loginPath = context.HttpContext.Request.Path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase)
+            ? "/Admin/Account/Login"
+            : "/Hesap/Giris";
+        context.HttpContext.Response.Redirect(loginPath + "?limited=1");
         return ValueTask.CompletedTask;
     };
 });
@@ -118,6 +122,8 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IExamRepository, ExamRepository>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<IExamAttemptRepository, ExamAttemptRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddSingleton<IExamScoringService, ExamScoringService>();
 
 // AutoMapper: lisans anahtarı yapılandırmadan ("AutoMapper:LicenseKey", user-secrets veya

@@ -1,0 +1,46 @@
+@model ExamCardViewModel
+<article class="sp-exam-card">
+    <div class="sp-exam-top">
+        <span class="sp-chip"><svg class="sp-icon"><use href="#s-folder" /></svg>@(Model.CategoryName ?? "Genel")</span>
+        @switch (Model.Status)
+        {
+            case OnlineSinavPortali.Helpers.ExamStatus.Open:
+                <span class="sp-badge is-open">Açık</span>
+                break;
+            case OnlineSinavPortali.Helpers.ExamStatus.Upcoming:
+                <span class="sp-badge is-soon">Yakında</span>
+                break;
+            default:
+                <span class="sp-badge is-closed">Süresi doldu</span>
+                break;
+        }
+    </div>
+
+    <h3 class="sp-exam-title"><a asp-controller="Sinavlar" asp-action="Detay" asp-route-id="@Model.Id">@Model.Title</a></h3>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="sp-exam-desc">@(Model.Description.Length > 110 ? Model.Description[..110] + "…" : Model.Description)</p>
+    }
+
+    <ul class="sp-exam-meta">
+        <li><svg class="sp-icon"><use href="#s-clock" /></svg>@Model.DurationMinutes dk</li>
+        <li><svg class="sp-icon"><use href="#s-help" /></svg>@Model.QuestionCount soru</li>
+        <li><svg class="sp-icon"><use href="#s-target" /></svg>@Model.TotalPoints puan</li>
+        <li><svg class="sp-icon"><use href="#s-check" /></svg>Geçme %@Model.PassingScore</li>
+    </ul>
+
+    @if (Model.Status == OnlineSinavPortali.Helpers.ExamStatus.Upcoming && Model.StartDate is { } start)
+    {
+        <p class="sp-exam-note"><svg class="sp-icon"><use href="#s-calendar" /></svg>@start.ToString("dd.MM.yyyy HH:mm") tarihinde açılıyor</p>
+    }
+    else if (Model.Status == OnlineSinavPortali.Helpers.ExamStatus.Closed && Model.EndDate is { } end)
+    {
+        <p class="sp-exam-note"><svg class="sp-icon"><use href="#s-calendar" /></svg>@end.ToString("dd.MM.yyyy HH:mm") tarihinde sona erdi</p>
+    }
+    else if (Model.EndDate is { } until)
+    {
+        <p class="sp-exam-note"><svg class="sp-icon"><use href="#s-calendar" /></svg>@until.ToString("dd.MM.yyyy HH:mm") tarihine kadar açık</p>
+    }
+
+    <a class="sp-exam-link" asp-controller="Sinavlar" asp-action="Detay" asp-route-id="@Model.Id">Ayrıntıları gör<svg class="sp-icon"><use href="#s-arrow" /></svg></a>
+</article>

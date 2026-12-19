@@ -1,0 +1,101 @@
+@using OnlineSinavPortali.Helpers
+@model ExamDetailViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<section class="sp-page-head">
+    <div class="container">
+        <nav aria-label="Konum" class="sp-crumbs">
+            <a asp-controller="Sinavlar" asp-action="Index">Sınavlar</a><span>/</span><span>@Model.Title</span>
+        </nav>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="sp-chip sp-chip-light"><svg class="sp-icon"><use href="#s-folder" /></svg>@(Model.CategoryName ?? "Genel")</span>
+            @switch (Model.Status)
+            {
+                case ExamStatus.Open: <span class="sp-badge is-open">Açık</span> break;
+                case ExamStatus.Upcoming: <span class="sp-badge is-soon">Yakında</span> break;
+                default: <span class="sp-badge is-closed">Süresi doldu</span> break;
+            }
+        </div>
+        <h1>@Model.Title</h1>
+    </div>
+</section>
+
+<section class="container sp-section pt-4">
+    <div class="row g-4">
+        <div class="col-12 col-lg-8">
+            <div class="sp-panel">
+                <h2>Açıklama</h2>
+                <p class="mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "Bu sınav için açıklama girilmemiş." : Model.Description)</p>
+            </div>
+
+            <div class="sp-panel">
+                <h2>Sınav kuralları</h2>
+                <ul class="sp-rules">
+                    <li><svg class="sp-icon"><use href="#s-lock" /></svg>Her öğrenci sınava <strong>yalnızca bir kez</strong> girebilir.</li>
+                    <li><svg class="sp-icon"><use href="#s-clock" /></svg>Sınav süresi <strong>@Model.DurationMinutes dakikadır</strong>; süre bitince sınav <strong>otomatik teslim</strong> edilir.</li>
+                    <li><svg class="sp-icon"><use href="#s-bolt" /></svg>Cevaplarınız seçtiğiniz anda <strong>kaydedilir</strong>.</li>
+                    <li><svg class="sp-icon"><use href="#s-target" /></svg>Sınavı geçmek için toplam puanın en az <strong>%@Model.PassingScore</strong> kadarını almalısınız.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <aside class="sp-panel sp-side">
+                <h2>Sınav bilgileri</h2>
+                <dl class="sp-info">
+                    <div><dt><svg class="sp-icon"><use href="#s-clock" /></svg>Süre</dt><dd>@Model.DurationMinutes dakika</dd></div>
+                    <div><dt><svg class="sp-icon"><use href="#s-help" /></svg>Soru sayısı</dt><dd>@Model.QuestionCount</dd></div>
+                    <div><dt><svg class="sp-icon"><use href="#s-target" /></svg>Toplam puan</dt><dd>@Model.TotalPoints</dd></div>
+                    <div><dt><svg class="sp-icon"><use href="#s-check" /></svg>Geçme notu</dt><dd>%@Model.PassingScore</dd></div>
+                    <div>
+                        <dt><svg class="sp-icon"><use href="#s-calendar" /></svg>Tarih aralığı</dt>
+                        <dd>
+                            @if (Model.StartDate is null && Model.EndDate is null)
+                            {
+                                <text>Her zaman açık</text>
+                            }
+                            else
+                            {
+                                <text>@(Model.StartDate?.ToString("dd.MM.yyyy HH:mm") ?? "…") –<br />@(Model.EndDate?.ToString("dd.MM.yyyy HH:mm") ?? "…")</text>
+                            }
+                        </dd>
+                    </div>
+                </dl>
+
+                @switch (Model.Action)
+                {
+                    case ExamDetailAction.CanStart:
+                        @* Sınava başlama akışı sonraki adımda yazılacak: POST /Sinav/Basla/{id} *@
+                        <form method="post" action="@Url.Content("~/Sinav/Basla/" + Model.Id)">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn sp-btn-primary w-100">Sınava Başla<svg class="sp-icon"><use href="#s-arrow" /></svg></button>
+                        </form>
+                        break;
+                    case ExamDetailAction.LoginRequired:
+                        <a class="btn sp-btn-primary w-100" asp-controller="Hesap" asp-action="Giris" asp-route-returnUrl="@returnUrl">Sınava girmek için giriş yapın</a>
+                        break;
+                    case ExamDetailAction.AdminCannot:
+                        <div class="sp-note"><svg class="sp-icon"><use href="#s-info" /></svg>Yöneticiler sınava giremez.</div>
+                        break;
+                    case ExamDetailAction.StudentsOnly:
+                        <div class="sp-note"><svg class="sp-icon"><use href="#s-info" /></svg>Sınava yalnızca öğrenci hesapları girebilir.</div>
+                        break;
+                    case ExamDetailAction.AlreadyEntered:
+                        <button type="button" class="btn sp-btn-primary w-100" disabled>Bu sınava daha önce girdiniz</button>
+                        break;
+                    case ExamDetailAction.NotYetOpen:
+                        <button type="button" class="btn sp-btn-primary w-100" disabled>
+                            @(Model.StartDate is { } s ? $"{s:dd.MM.yyyy HH:mm} tarihinde açılacak" : "Henüz açılmadı")
+                        </button>
+                        break;
+                    default:
+                        <button type="button" class="btn sp-btn-primary w-100" disabled>Sınavın süresi doldu</button>
+                        break;
+                }
+            </aside>
+        </div>
+    </div>
+</section>

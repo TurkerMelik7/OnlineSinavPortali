@@ -1,0 +1,70 @@
+@model ProfilePageViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<section class="sp-page-head">
+    <div class="container">
+        <h1>Profilim</h1>
+        <p>Hesap bilgilerinizi ve parolanızı buradan yönetebilirsiniz.</p>
+    </div>
+</section>
+
+<section class="container sp-section pt-4">
+    <div class="row g-4">
+        <div class="col-12 col-lg-6">
+            <div class="sp-panel h-100">
+                <h2>Hesap bilgileri</h2>
+                <form asp-controller="Hesap" asp-action="Profil" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger sp-alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Profile.UserName" class="form-label"></label>
+                        <input asp-for="Profile.UserName" class="form-control" readonly />
+                        <div class="form-text">Kullanıcı adı değiştirilemez. Üyelik tarihi: @Model.Profile.CreatedAt.ToString("dd.MM.yyyy")</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Profile.FullName" class="form-label"></label>
+                        <input asp-for="Profile.FullName" class="form-control" autocomplete="name" maxlength="100" />
+                        <span asp-validation-for="Profile.FullName" class="sp-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Profile.Email" class="form-label"></label>
+                        <input asp-for="Profile.Email" type="email" class="form-control" autocomplete="email" maxlength="256" />
+                        <span asp-validation-for="Profile.Email" class="sp-error"></span>
+                    </div>
+                    <button type="submit" class="btn sp-btn-primary">Bilgilerimi Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="sp-panel h-100">
+                <h2>Parola değiştir</h2>
+                <form asp-controller="Hesap" asp-action="ParolaDegistir" method="post" novalidate>
+                    <div class="mb-3">
+                        <label asp-for="Password.CurrentPassword" class="form-label"></label>
+                        <input asp-for="Password.CurrentPassword" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="Password.CurrentPassword" class="sp-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password.NewPassword" class="form-label"></label>
+                        <input asp-for="Password.NewPassword" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">En az 8 karakter; büyük harf, küçük harf ve rakam içermelidir.</div>
+                        <span asp-validation-for="Password.NewPassword" class="sp-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password.ConfirmNewPassword" class="form-label"></label>
+                        <input asp-for="Password.ConfirmNewPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Password.ConfirmNewPassword" class="sp-error"></span>
+                    </div>
+                    <button type="submit" class="btn sp-btn-primary">Parolayı Değiştir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

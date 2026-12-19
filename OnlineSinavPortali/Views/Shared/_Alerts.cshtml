@@ -1,0 +1,12 @@
+@* Tüm genel sayfalarda ortak bildirim bileşeni (TempData: Success, Error, Warning, Info). *@
+@foreach (var (key, css, icon) in new[] { ("Success", "success", "s-check"), ("Error", "danger", "s-info"), ("Warning", "warning", "s-info"), ("Info", "info", "s-info") })
+{
+    if (TempData[key] is string message && !string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert alert-@css sp-alert alert-dismissible fade show" role="@(key == "Error" ? "alert" : "status")">
+            <svg class="sp-icon"><use href="#@icon" /></svg>
+            <div>@message</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+}

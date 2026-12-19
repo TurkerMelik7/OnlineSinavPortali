@@ -1,8 +1,100 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="sp-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-12 col-lg-7">
+                <span class="sp-hero-tag"><svg class="sp-icon"><use href="#s-bolt" /></svg>Çevrimiçi sınav portalı</span>
+                <h1>Bilgini ölç, sonucunu anında gör.</h1>
+                <p class="sp-hero-lead">Süreli sınavlara istediğin yerden katıl; cevapların anında kaydedilsin, sonucun sınav biter bitmez hazır olsun.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn sp-btn-light btn-lg" asp-controller="Sinavlar" asp-action="Index">Sınavlara Göz At<svg class="sp-icon"><use href="#s-arrow" /></svg></a>
+                    @if (!isAuthenticated)
+                    {
+                        <a class="btn sp-btn-outline btn-lg" asp-controller="Hesap" asp-action="Kayit">Hemen Kayıt Ol</a>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+                <svg class="sp-hero-art" aria-hidden="true"><use href="#s-cap" /></svg>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container sp-stats-wrap" aria-label="İstatistikler">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <div class="sp-stat">
+                <span class="sp-stat-icon is-blue"><svg class="sp-icon"><use href="#s-file" /></svg></span>
+                <div><div class="sp-stat-value">@Model.ActiveExamCount</div><div class="sp-stat-label">Aktif sınav</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sp-stat">
+                <span class="sp-stat-icon is-violet"><svg class="sp-icon"><use href="#s-folder" /></svg></span>
+                <div><div class="sp-stat-value">@Model.CategoryCount</div><div class="sp-stat-label">Kategori</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sp-stat">
+                <span class="sp-stat-icon is-green"><svg class="sp-icon"><use href="#s-help" /></svg></span>
+                <div><div class="sp-stat-value">@Model.QuestionCount</div><div class="sp-stat-label">Toplam soru</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sp-stat">
+                <span class="sp-stat-icon is-amber"><svg class="sp-icon"><use href="#s-users" /></svg></span>
+                <div><div class="sp-stat-value">@Model.StudentCount</div><div class="sp-stat-label">Kayıtlı öğrenci</div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container sp-section">
+    <h2 class="sp-section-title">Nasıl çalışır?</h2>
+    <p class="sp-section-lead">Üç adımda sınava hazırsın.</p>
+    <div class="row g-3">
+        <div class="col-12 col-md-4">
+            <div class="sp-step"><span class="sp-step-no">1</span><h3>Kayıt ol</h3><p>Birkaç saniyede ücretsiz hesabını oluştur ve giriş yap.</p></div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="sp-step"><span class="sp-step-no">2</span><h3>Sınavını seç</h3><p>Kategoriye göre filtrele, sana uygun sınavı bul ve kurallarını incele.</p></div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="sp-step"><span class="sp-step-no">3</span><h3>Sonucunu anında gör</h3><p>Sınav bitince doğru, yanlış ve puanını hemen öğren.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="container sp-section pt-0">
+    <div class="sp-section-head">
+        <div>
+            <h2 class="sp-section-title">Son eklenen sınavlar</h2>
+            <p class="sp-section-lead mb-0">Şu an girebileceğin en yeni sınavlar.</p>
+        </div>
+        <a class="sp-more" asp-controller="Sinavlar" asp-action="Index">Tümünü gör<svg class="sp-icon"><use href="#s-arrow" /></svg></a>
+    </div>
+
+    @if (Model.LatestExams.Count == 0)
+    {
+        <div class="sp-empty">
+            <span class="sp-empty-icon"><svg class="sp-icon"><use href="#s-inbox" /></svg></span>
+            <h3>Şu an girilebilecek sınav yok</h3>
+            <p>Yeni sınavlar eklendiğinde burada görünecek.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var exam in Model.LatestExams)
+            {
+                <div class="col-12 col-md-6 col-lg-4"><partial name="_ExamCard" model="exam" /></div>
+            }
+        </div>
+    }
+</section>
