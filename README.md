@@ -14,7 +14,7 @@ Bu sürüm **ara sınav kapsamını** içerir: yöneticinin giriş yapıp katego
 | ORM | Entity Framework Core 10, Code-First + Migration |
 | Mimari | Repository Pattern (genel + özel repository'ler), ViewModel'ler |
 | Arayüz | Bootstrap 5, Razor, satır içi SVG ikonlar |
-| Kimlik doğrulama | Cookie Authentication (Identity kullanılmaz) |
+| Kimlik doğrulama | ASP.NET Identity (AppUser, roller: Admin / Ogrenci) + cookie oturumu |
 | AJAX | Fetch API (sınav aktif/pasif durumu) |
 | Test | xUnit |
 
@@ -29,7 +29,7 @@ Bu sürüm **ara sınav kapsamını** içerir: yöneticinin giriş yapıp katego
 
 ## Veritabanı
 
-Tablolar: `Admins`, `Categories`, `Exams`, `Questions`, `Options` (+ `__EFMigrationsHistory`).
+Tablolar: Identity tabloları (`AspNetUsers`, `AspNetRoles`, ...), `Categories`, `Exams`, `Questions`, `Options` (+ `__EFMigrationsHistory`).
 
 ```
 Category 1 ──< Exam 1 ──< Question 1 ──< Option
@@ -92,18 +92,18 @@ Kaynak kodda, veritabanı betiklerinde veya yapılandırmada **hazır yönetici 
 dotnet run --project OnlineSinavPortali -- create-admin
 ```
 
-Komut sırayla **kullanıcı adı**, **ad soyad** ve **parola**yı (iki kez, ekrana yazılmadan) sorar.
+Komut sırayla **kullanıcı adı**, **ad soyad**, **e-posta** ve **parola**yı (iki kez, ekrana yazılmadan) sorar. Kullanıcı Identity ile oluşturulur ve `Admin` rolü verilir; kullanıcı adı zaten varsa mevcut kullanıcıya Admin rolü eklemek teklif edilir.
 
 - Parola komut satırı argümanı olarak alınmaz; böylece terminal geçmişine düşmez.
-- Parola en az 10 karakter olmalıdır; aynı kullanıcı adı ikinci kez kaydedilemez.
-- Veritabanına parolanın kendisi değil, **PBKDF2-SHA256** hash'i yazılır (600.000 iterasyon, kayıt başına rastgele salt, sabit zamanlı karşılaştırma).
+- Parola en az 8 karakter olmalı; rakam, küçük ve büyük harf içermelidir. E-posta ve kullanıcı adı benzersizdir.
+- Veritabanına parolanın kendisi değil, Identity'nin parola hash'i (PBKDF2) yazılır.
 
 ## Güvenlik özeti
 
-- Cookie: `HttpOnly`, `SameSite=Strict`, canlı ortamda `Secure`; her istekte yöneticinin hâlâ aktif olduğu doğrulanır.
+- Cookie: `HttpOnly`, `SameSite=Strict`, canlı ortamda `Secure`; güvenlik damgası 1 dakikada bir doğrulanır.
 - Tüm POST isteklerinde antiforgery belirteci zorunludur (AJAX isteği belirteci başlıkla gönderir).
-- Giriş sayfası dışındaki tüm yönetim denetleyicileri `[Authorize]` ile korunur; AJAX isteklerinde yetkisiz erişim `401` döner.
-- Giriş denemelerine hız sınırı: IP başına 5 dakikada 5 deneme.
+- Giriş sayfası dışındaki tüm yönetim denetleyicileri `[Authorize(Roles = "Admin")]` ile korunur; AJAX isteklerinde yetkisiz erişim `401` döner.
+- Giriş denemelerine hız sınırı: IP başına 5 dakikada 5 deneme; ayrıca 5 hatalı parola denemesinde hesap 10 dakika kilitlenir.
 - Hatalı girişte kullanıcı adının var olup olmadığı belli edilmez; loglara parola veya kullanıcı adı yazılmaz.
 - Çıktılar Razor tarafından HTML kodlanır (XSS koruması).
 
@@ -117,9 +117,9 @@ OnlineSinavPortali/
 ├── Migrations/             EF Core migration'ları
 ├── Models/                 Entity'ler ve ViewModel'ler
 ├── Repositories/           IRepository, GenericRepository, özel repository'ler
-├── Services/               PasswordService (parola hash'leme)
+├── Services/               Türkçe Identity hata mesajları, claim üretici
 └── wwwroot/                css/admin.css, js/admin.js (AJAX ve silme onayı)
-OnlineSinavPortali.Tests/   PasswordService birim testleri
+OnlineSinavPortali.Tests/   Birim testleri (yeni testler sonraki adımda)
 ```
 
 ## Testler
@@ -128,4 +128,4 @@ OnlineSinavPortali.Tests/   PasswordService birim testleri
 dotnet test
 ```
 
-`PasswordService` için doğru/yanlış parola, salt, bozuk hash biçimi gibi 12 birim testi içerir.
+Şu an test içermez; yeni testler sonraki adımda eklenecek.

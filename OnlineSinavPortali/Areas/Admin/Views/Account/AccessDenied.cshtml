@@ -1,0 +1,32 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Yetkiniz Yok";
+}
+
+<div class="ap-auth-card">
+    <div class="ap-auth-brand">
+        <span class="ap-logo"><svg class="ap-icon"><use href="#i-cap" /></svg></span>
+        <div>
+            <div class="ap-brand-name">Sınav Portalı</div>
+            <div class="ap-brand-sub">Yönetim Paneli</div>
+        </div>
+    </div>
+
+    <h1 class="ap-auth-title">Yetkiniz yok</h1>
+    <p class="ap-auth-lead">Bu sayfayı görüntülemek için yönetici yetkisine sahip olmanız gerekir.</p>
+
+    <div class="ap-alert is-warning" role="alert">
+        Farklı bir hesapla devam etmek istiyorsanız önce çıkış yapın, ardından yönetici hesabınızla giriş yapın.
+    </div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="ap-btn-primary ap-btn-block">Çıkış Yap</button>
+        </form>
+    }
+    else
+    {
+        <a class="ap-btn-primary ap-btn-block" asp-area="Admin" asp-controller="Account" asp-action="Login">Giriş Sayfasına Dön</a>
+    }
+</div>

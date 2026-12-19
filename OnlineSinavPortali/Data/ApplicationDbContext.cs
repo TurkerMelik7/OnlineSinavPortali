@@ -1,13 +1,13 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Models;
 
 namespace OnlineSinavPortali.Data;
 
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<AppUser>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
-    public DbSet<Admin> Admins => Set<Admin>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Exam> Exams => Set<Exam>();
     public DbSet<Question> Questions => Set<Question>();
@@ -15,12 +15,11 @@ public class ApplicationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Admin>(e =>
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<AppUser>(e =>
         {
-            e.Property(x => x.Username).IsRequired().HasMaxLength(50);
-            e.Property(x => x.PasswordHash).IsRequired().HasMaxLength(256);
             e.Property(x => x.FullName).IsRequired().HasMaxLength(100);
-            e.HasIndex(x => x.Username).IsUnique();
         });
 
         modelBuilder.Entity<Category>(e =>

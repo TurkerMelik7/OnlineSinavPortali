@@ -1,12 +1,9 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using OnlineSinavPortali.Data;
 using OnlineSinavPortali.Models;
-using OnlineSinavPortali.Repositories;
-using OnlineSinavPortali.Services;
 
 namespace OnlineSinavPortali.Areas.Admin.Controllers;
 
@@ -14,27 +11,29 @@ namespace OnlineSinavPortali.Areas.Admin.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AccountController : Controller
 {
-    private const string GenericError = "Kullanıcı adı veya şifre hatalı.";
-    private const string FullNameClaim = "FullName";
+    private const string GenericError = "Kullanıcı adı veya parola hatalı. Çok sayıda hatalı denemede hesap geçici olarak kilitlenir.";
+    private const string InactiveError = "Hesabınız kullanıma kapatılmıştır. Lütfen sistem yöneticisiyle iletişime geçin.";
 
-    // Kullanıcı adı bulunamasa da parola doğrulama süresi harcanır (kullanıcı adı sızdırmayı zorlaştırır).
+    // Kullanıcı bulunamasa da parola doğrulama süresi harcanır (kullanıcı varlığını sızdırmayı zorlaştırır).
     private static string? _dummyHash;
 
-    private readonly IAdminRepository _admins;
-    private readonly IPasswordService _passwords;
+    private readonly UserManager<AppUser> _users;
+    private readonly SignInManager<AppUser> _signInManager;
     private readonly ILogger<AccountController> _logger;
 
-    public AccountController(IAdminRepository admins, IPasswordService passwords, ILogger<AccountController> logger)
+    public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signInManager,
+        ILogger<AccountController> logger)
     {
-        _admins = admins;
-        _passwords = passwords;
+        _users = users;
+        _signInManager = signInManager;
         _logger = logger;
     }
 
     [HttpGet, AllowAnonymous]
     public IActionResult Login(string? returnUrl = null, int limited = 0)
     {
-        if (User.Identity?.IsAuthenticated == true)
+        // Zaten yönetici olarak girmişse panele git; başka rolde ise giriş formu gösterilir.
+        if (User.IsInRole(AppRoles.Admin))
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
 
         ViewData["ReturnUrl"] = returnUrl;
@@ -53,45 +52,41 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var username = model.Username.Trim();
-        var admin = await _admins.GetByUsernameAsync(username);
+        // Kullanıcı adı veya e-posta ile giriş.
+        var login = model.Username.Trim();
+        var user = await _users.FindByNameAsync(login)
+                   ?? (login.Contains('@') ? await _users.FindByEmailAsync(login) : null);
 
-        bool valid;
-        if (admin is null)
+        if (user is null)
         {
-            _dummyHash ??= _passwords.Hash("zamanlama-icin-sahte-parola");
-            _passwords.Verify(model.Password, _dummyHash);
-            valid = false;
-        }
-        else
-        {
-            valid = _passwords.Verify(model.Password, admin.PasswordHash) && admin.IsActive;
+            _dummyHash ??= _users.PasswordHasher.HashPassword(new AppUser(), "Zamanlama-Icin-Sahte-Parola-1");
+            _users.PasswordHasher.VerifyHashedPassword(new AppUser(), _dummyHash, model.Password);
+            return FailedLogin(model, GenericError);
         }
 
-        if (!valid)
-        {
-            // Kullanıcı adı/parola loglanmaz; yalnızca kaynak IP.
-            _logger.LogWarning("Başarısız yönetici girişi denemesi. IP: {Ip}", HttpContext.Connection.RemoteIpAddress);
-            ModelState.AddModelError(string.Empty, GenericError);
-            model.Password = string.Empty;
-            return View(model);
-        }
+        // Hatalı denemeler sayılır; 5. hatadan sonra hesap 10 dakika kilitlenir.
+        var check = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
 
-        var claims = new List<Claim>
+        if (check.IsLockedOut)
+            return FailedLogin(model, GenericError);
+        if (!check.Succeeded)
+            return FailedLogin(model, GenericError);
+
+        // Parola doğru: pasif hesap ve Admin rolünde olmayan kullanıcılar panele giremez.
+        if (!user.IsActive)
+            return FailedLogin(model, InactiveError);
+        if (!await _users.IsInRoleAsync(user, AppRoles.Admin))
+            return FailedLogin(model, GenericError);
+
+        var properties = new Microsoft.AspNetCore.Authentication.AuthenticationProperties
         {
-            new(ClaimTypes.NameIdentifier, admin!.Id.ToString()),
-            new(ClaimTypes.Name, admin.Username),
-            new(FullNameClaim, admin.FullName)
+            IsPersistent = model.RememberMe
         };
-        var principal = new ClaimsPrincipal(
-            new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
-
-        var properties = new AuthenticationProperties { IsPersistent = model.RememberMe };
         if (model.RememberMe)
             properties.ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7);
 
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
-        _logger.LogInformation("Yönetici girişi yapıldı. Yönetici Id: {AdminId}", admin.Id);
+        await _signInManager.SignInAsync(user, properties);
+        _logger.LogInformation("Yönetici girişi yapıldı. Kullanıcı Id: {UserId}", user.Id);
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
@@ -102,7 +97,24 @@ public class AccountController : Controller
     [HttpPost, Authorize]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await _signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login), new { area = "Admin" });
+    }
+
+    // Giriş yapmış ama Admin rolünde olmayan kullanıcıların düştüğü "Yetkiniz yok" sayfası.
+    [HttpGet, AllowAnonymous]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
+    }
+
+    private IActionResult FailedLogin(AdminLoginViewModel model, string message)
+    {
+        // Kullanıcı adı/parola loglanmaz; yalnızca kaynak IP.
+        _logger.LogWarning("Başarısız yönetici girişi denemesi. IP: {Ip}", HttpContext.Connection.RemoteIpAddress);
+        ModelState.AddModelError(string.Empty, message);
+        model.Password = string.Empty;
+        return View(model);
     }
 }

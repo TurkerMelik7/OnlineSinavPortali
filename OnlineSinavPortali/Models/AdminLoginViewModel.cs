@@ -4,9 +4,10 @@ namespace OnlineSinavPortali.Models;
 
 public class AdminLoginViewModel
 {
-    [Required(ErrorMessage = "Kullanıcı adı zorunludur.")]
-    [StringLength(50)]
-    [Display(Name = "Kullanıcı Adı")]
+    // Kullanıcı adı veya e-posta kabul edilir.
+    [Required(ErrorMessage = "Kullanıcı adı veya e-posta zorunludur.")]
+    [StringLength(256)]
+    [Display(Name = "Kullanıcı Adı veya E-posta")]
     public string Username { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Şifre zorunludur.")]

@@ -4,11 +4,6 @@ using OnlineSinavPortali.Models;
 
 namespace OnlineSinavPortali.Repositories;
 
-public interface IAdminRepository : IRepository<Admin>
-{
-    Task<Admin?> GetByUsernameAsync(string username);
-}
-
 public interface ICategoryRepository : IRepository<Category>
 {
     Task<List<Category>> GetAllWithExamsAsync();
@@ -34,14 +29,6 @@ public interface IQuestionRepository : IRepository<Question>
     /// önce tüm seçenekler "yanlış" yapılıp kaydedilir, sonra doğru olan işaretlenir (transaction içinde).
     /// </summary>
     Task UpdateWithOptionsAsync(Question question, IReadOnlyList<(string Text, bool IsCorrect)> options);
-}
-
-public class AdminRepository : GenericRepository<Admin>, IAdminRepository
-{
-    public AdminRepository(ApplicationDbContext context) : base(context) { }
-
-    public Task<Admin?> GetByUsernameAsync(string username) =>
-        _set.FirstOrDefaultAsync(a => a.Username == username);
 }
 
 public class CategoryRepository : GenericRepository<Category>, ICategoryRepository

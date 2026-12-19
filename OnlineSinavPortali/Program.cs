@@ -1,11 +1,11 @@
-using System.Security.Claims;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using OnlineSinavPortali.Cli;
 using OnlineSinavPortali.Data;
+using OnlineSinavPortali.Models;
 using OnlineSinavPortali.Repositories;
 using OnlineSinavPortali.Services;
 
@@ -16,56 +16,80 @@ var builder =WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
-// Cookie tabanlı kimlik doğrulama (ASP.NET Identity kullanılmıyor).
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ASP.NET Identity: kullanıcı (AppUser) ve rol (Admin, Ogrenci) yönetimi.
 builder.Services
-    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+    .AddIdentity<AppUser, IdentityRole>(options =>
     {
-        options.Cookie.Name = "OnlineSinavPortali.Admin";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Strict;
-        // Geliştirmede http://localhost için isteğe uyar; canlıda yalnızca HTTPS.
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
-        options.LoginPath = "/Admin/Account/Login";
-        options.AccessDeniedPath = "/Admin/Account/Login";
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-        options.SlidingExpiration = true;
+        // Parola kuralları: en az 8 karakter; rakam, küçük ve büyük harf zorunlu; özel karakter zorunlu değil.
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = false;
 
-        // AJAX (fetch) isteklerinde giriş sayfasına yönlendirmek yerine 401/403 döndür;
-        // tarayıcıdaki JavaScript bu durumu yakalayıp Türkçe uyarı gösterir.
-        options.Events.OnRedirectToLogin = context =>
+        // Hesap kilitleme: 5 hatalı denemeden sonra 10 dakika (yeni kullanıcılar için de geçerli).
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedEmail = false;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()
+    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>();
+
+// Güvenlik damgası (parola/rol değişikliği, kullanıcının oturumunu kapatma) 1 dakikada bir doğrulanır.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// Cookie tabanlı oturum (Identity uygulama cookie'si).
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "OnlineSinavPortali.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    // Geliştirmede http://localhost için isteğe uyar; canlıda yalnızca HTTPS.
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+
+    // AJAX (fetch) isteklerinde sayfaya yönlendirmek yerine 401/403 döndür;
+    // tarayıcıdaki JavaScript bu durumu yakalayıp Türkçe uyarı gösterir.
+    // Aksi halde yönetim alanı (/Admin) ile genel alan ayrı giriş / yetki sayfalarına yönlendirilir.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (IsAjax(context.Request))
         {
-            if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            else
-                context.Response.Redirect(context.RedirectUri);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
-        };
-        options.Events.OnRedirectToAccessDenied = context =>
+        }
+
+        var loginPath = IsAdminPath(context.Request) ? "/Admin/Account/Login" : "/Hesap/Giris";
+        var returnUrl = context.Request.PathBase + context.Request.Path + context.Request.QueryString;
+        context.Response.Redirect(
+            context.Request.PathBase + QueryHelpers.AddQueryString(loginPath, "returnUrl", returnUrl));
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (IsAjax(context.Request))
         {
-            if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            else
-                context.Response.Redirect(context.RedirectUri);
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
-        };
+        }
 
-        // Her istekte yöneticinin hâlâ var ve aktif olduğunu doğrula.
-        options.Events.OnValidatePrincipal = async context =>
-        {
-            var idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var admins = context.HttpContext.RequestServices.GetRequiredService<IAdminRepository>();
-            var admin = int.TryParse(idText, out var id) ? await admins.GetByIdAsync(id) : null;
+        var deniedPath = IsAdminPath(context.Request) ? "/Admin/Account/AccessDenied" : "/Hesap/YetkiYok";
+        context.Response.Redirect(context.Request.PathBase + deniedPath);
+        return Task.CompletedTask;
+    };
+});
 
-            if (admin is null || !admin.IsActive)
-            {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            }
-        };
-    });
 builder.Services.AddAuthorization();
 
 // Giriş denemelerine hız sınırı: IP başına 5 dakikada en fazla 5 deneme.
@@ -88,17 +112,15 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
 builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
-builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IExamRepository, ExamRepository>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
-builder.Services.AddSingleton<IPasswordService, PasswordService>();
 
 var app = builder.Build();
+
+// Roller (Admin, Ogrenci) yoksa oluşturulur; hazır kullanıcı eklenmez.
+await IdentitySeeder.SeedRolesAsync(app.Services);
 
 // İlk yönetici hesabı: dotnet run --project OnlineSinavPortali -- create-admin
 if (args.Length > 0 && args[0] == "create-admin")
@@ -136,3 +158,10 @@ app.MapControllerRoute(
 
 app.Run();
 return 0;
+
+// İsteğin yolu yönetim alanına (/Admin) mı ait?
+static bool IsAdminPath(HttpRequest request) =>
+    request.Path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase);
+
+static bool IsAjax(HttpRequest request) =>
+    request.Headers.XRequestedWith == "XMLHttpRequest";

@@ -1,24 +1,22 @@
 using System.Text;
+using Microsoft.AspNetCore.Identity;
+using OnlineSinavPortali.Data;
 using OnlineSinavPortali.Models;
-using OnlineSinavPortali.Repositories;
-using OnlineSinavPortali.Services;
 
 namespace OnlineSinavPortali.Cli;
 
 /// <summary>
-/// İlk yönetici hesabını konsoldan oluşturur.
+/// Yönetici hesabını konsoldan oluşturur (UserManager ile, "Admin" rolü verilerek).
 /// Parola komut satırı argümanı olarak ALINMAZ (kabuk geçmişine düşmesin diye);
-/// terminalde gizli girilir, hiçbir yere yazılmaz ve yalnızca hash'i saklanır.
+/// terminalde gizli girilir, hiçbir yere yazılmaz ve yalnızca Identity hash'i saklanır.
+/// Kullanıcı adı zaten varsa o kullanıcıya Admin rolü eklenmesi teklif edilir.
 /// </summary>
 public static class CreateAdminCommand
 {
-    private const int MinPasswordLength = 10;
-
     public static async Task<int> RunAsync(IServiceProvider rootServices)
     {
         using var scope = rootServices.CreateScope();
-        var admins = scope.ServiceProvider.GetRequiredService<IAdminRepository>();
-        var passwords = scope.ServiceProvider.GetRequiredService<IPasswordService>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
 
         Console.WriteLine("=== Yönetici hesabı oluştur ===");
 
@@ -30,11 +28,9 @@ public static class CreateAdminCommand
             return 1;
         }
 
-        if (await admins.GetByUsernameAsync(username) is not null)
-        {
-            Console.Error.WriteLine("Hata: Bu kullanıcı adı zaten kayıtlı.");
-            return 1;
-        }
+        var existing = await users.FindByNameAsync(username);
+        if (existing is not null)
+            return await OfferAdminRoleAsync(users, existing);
 
         Console.Write("Ad Soyad: ");
         var fullName = Console.ReadLine()?.Trim() ?? string.Empty;
@@ -44,13 +40,15 @@ public static class CreateAdminCommand
             return 1;
         }
 
-        var password = ReadSecret($"Parola (en az {MinPasswordLength} karakter): ");
-        if (password.Length < MinPasswordLength)
+        Console.Write("E-posta: ");
+        var email = Console.ReadLine()?.Trim() ?? string.Empty;
+        if (email.Length is < 5 or > 256 || !email.Contains('@'))
         {
-            Console.Error.WriteLine($"Hata: Parola en az {MinPasswordLength} karakter olmalıdır.");
+            Console.Error.WriteLine("Hata: Geçerli bir e-posta adresi giriniz.");
             return 1;
         }
 
+        var password = ReadSecret("Parola: ");
         var confirm = ReadSecret("Parola (tekrar): ");
         if (!string.Equals(password, confirm, StringComparison.Ordinal))
         {
@@ -58,17 +56,67 @@ public static class CreateAdminCommand
             return 1;
         }
 
-        await admins.AddAsync(new Admin
+        var user = new AppUser
         {
-            Username = username,
+            UserName = username,
+            Email = email,
+            EmailConfirmed = true,
             FullName = fullName,
-            PasswordHash = passwords.Hash(password),
             IsActive = true
-        });
-        await admins.SaveChangesAsync();
+        };
+
+        // Parola kuralları (uzunluk, rakam, büyük/küçük harf) Identity tarafından Türkçe mesajlarla denetlenir.
+        var created = await users.CreateAsync(user, password);
+        if (!created.Succeeded)
+        {
+            PrintErrors(created);
+            return 1;
+        }
+
+        var roleResult = await users.AddToRoleAsync(user, AppRoles.Admin);
+        if (!roleResult.Succeeded)
+        {
+            // Rolsüz kullanıcı kalmasın.
+            await users.DeleteAsync(user);
+            PrintErrors(roleResult);
+            return 1;
+        }
 
         Console.WriteLine($"Yönetici '{username}' oluşturuldu.");
         return 0;
+    }
+
+    private static async Task<int> OfferAdminRoleAsync(UserManager<AppUser> users, AppUser user)
+    {
+        if (await users.IsInRoleAsync(user, AppRoles.Admin))
+        {
+            Console.WriteLine("Bu kullanıcı zaten Admin rolünde; yapılacak bir işlem yok.");
+            return 0;
+        }
+
+        Console.Write("Bu kullanıcı adı zaten kayıtlı. Mevcut kullanıcıya Admin rolü eklensin mi? (e/h): ");
+        var answer = Console.ReadLine()?.Trim().ToLowerInvariant();
+        if (answer is not ("e" or "evet"))
+        {
+            Console.WriteLine("İşlem iptal edildi.");
+            return 1;
+        }
+
+        var result = await users.AddToRoleAsync(user, AppRoles.Admin);
+        if (!result.Succeeded)
+        {
+            PrintErrors(result);
+            return 1;
+        }
+
+        Console.WriteLine($"'{user.UserName}' kullanıcısına Admin rolü eklendi.");
+        return 0;
+    }
+
+    private static void PrintErrors(IdentityResult result)
+    {
+        foreach (var error in result.Errors)
+            Console.Error.WriteLine($"Hata: {error.Description}");
     }
 
     // Terminalde karakterleri ekrana yansıtmadan okur; yönlendirilmiş girdide satır okur.

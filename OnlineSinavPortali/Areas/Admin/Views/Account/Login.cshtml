@@ -33,7 +33,7 @@
     <form asp-area="Admin" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(ViewData["ReturnUrl"])" method="post" novalidate>
         <div class="ap-field">
             <label asp-for="Username" class="ap-label"></label>
-            <input asp-for="Username" class="ap-input" autocomplete="username" autofocus required maxlength="50" />
+            <input asp-for="Username" class="ap-input" autocomplete="username" autofocus required maxlength="256" />
         </div>
 
         <div class="ap-field">
